@@ -8,11 +8,15 @@
 # - "assessment" network: assessment API, assessment worker, their own Redis, and the web app
 #   (which calls the API and receives callbacks).
 # The assessment service has no route to PostgreSQL.
+#
+# Long-running services restart on failure (restart: unless-stopped), e.g. a worker that
+# loses its Redis connection while the computer sleeps. "migrate" is a one-off job.
 
 name: keep-track
 
 services:
   postgres:
+    restart: unless-stopped
     image: postgres:16-alpine
     environment:
       POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
@@ -30,6 +34,7 @@ services:
     networks: [web]
 
   redis:
+    restart: unless-stopped
     image: redis:7-alpine
     command: ["redis-server", "--save", "", "--appendonly", "no"]
     ports:
@@ -42,6 +47,7 @@ services:
     networks: [web]
 
   redis-assessment:
+    restart: unless-stopped
     image: redis:7-alpine
     command: ["redis-server", "--save", "", "--appendonly", "no"]
     ports:
@@ -75,6 +81,7 @@ services:
     networks: [web]
 
   web:
+    restart: unless-stopped
     build:
       context: ..
       dockerfile: infra/docker/web.Dockerfile
@@ -90,6 +97,7 @@ services:
     networks: [web, assessment]
 
   web-worker:
+    restart: unless-stopped
     build:
       context: ..
       dockerfile: infra/docker/web.Dockerfile
@@ -103,6 +111,7 @@ services:
     networks: [web]
 
   assessment-api:
+    restart: unless-stopped
     build:
       context: ../apps/assessment-service
       dockerfile: ../../infra/docker/assessment-service.Dockerfile
@@ -122,6 +131,7 @@ services:
     networks: [assessment]
 
   assessment-worker:
+    restart: unless-stopped
     build:
       context: ../apps/assessment-service
       dockerfile: ../../infra/docker/assessment-service.Dockerfile
