@@ -1,0 +1,53 @@
+{
+  "name": "@keep-track/web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "next dev",
+    "dev:worker": "tsx watch src/worker/index.ts",
+    "build": "next build && pnpm build:worker",
+    "build:worker": "tsup",
+    "start": "next start",
+    "start:worker": "node dist/worker.js",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test": "vitest run",
+    "postinstall": "prisma generate",
+    "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate dev",
+    "db:deploy": "prisma migrate deploy",
+    "db:validate": "prisma validate"
+  },
+  "dependencies": {
+    "@keep-track/design-tokens": "workspace:*",
+    "@prisma/adapter-pg": "7.10.1",
+    "@prisma/client": "7.10.1",
+    "@sentry/nextjs": "^11.23.0",
+    "@sentry/node": "^11.23.0",
+    "bullmq": "^6.7.12",
+    "ioredis": "^6.1.1",
+    "next": "16.5.0",
+    "pg": "^8.23.1",
+    "pino": "^10.4.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^22.19.0",
+    "@types/pg": "^8.16.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "dotenv": "^17.2.0",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "16.5.0",
+    "prisma": "7.10.1",
+    "tailwindcss": "^4.3.5",
+    "tsup": "^9.0.0",
+    "tsx": "^4.20.0",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  }
+}

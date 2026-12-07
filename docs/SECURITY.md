@@ -1,0 +1,176 @@
+# Keep Track — Security Design
+
+**Document Version:** 1.0
+**Status:** Draft for founder approval
+**Related:** ARCHITECTURE.md, DATABASE.md
+
+---
+
+# 1. Scope and Principles
+
+Keep Track accepts website addresses from anyone on the internet and fetches them from its own servers. That makes the assessment engine the most exposed part of the platform. This document defines the minimum controls for the first release.
+
+Principles:
+1. Security before convenience.
+2. Every external input is untrusted: URLs, form fields, website content, callbacks.
+3. Authorization is enforced on the server, in one place per module.
+4. The platform performs only passive, publicly observable checks unless a customer has given written authorization with a defined scope.
+5. The platform never states that a website is "secure".
+
+# 2. Main Risks
+
+| # | Risk | Main controls |
+|---|---|---|
+| R1 | SSRF: a submitted URL makes our server reach internal services or cloud metadata | Section 3 |
+| R2 | The assessment engine is abused to attack or flood third-party sites | Rate limits, crawl limits, passive checks only (section 4) |
+| R3 | One customer sees another customer's data | Organization isolation (section 6) |
+| R4 | Takeover of a Keep Track team account | Two-factor authentication, session controls (section 5) |
+| R5 | Prompt injection: text on a scanned website manipulates the AI report | The AI receives only structured findings (section 7) |
+| R6 | Forged results sent to the web app | Signed callbacks (section 8) |
+| R7 | Spam and bots on public forms | Rate limits, bot protection (section 4) |
+| R8 | Leaked secrets | Secret management (section 9) |
+| R9 | Report links shared or guessed | Random tokens, expiry, revocation (section 6) |
+
+# 3. SSRF Protection (assessment service)
+
+All outgoing requests from the assessment service go through one module: `app/security/safe_http.py`. No other code may create its own HTTP client. A test checks this.
+
+## 3.1 URL validation
+- Only `http` and `https`.
+- Ports 80 and 443 only.
+- No usernames or passwords in the URL.
+- Hostname is converted to IDNA (punycode), lowercase; maximum URL length 2,048.
+- Hostnames that are raw IP addresses are rejected in the public form.
+- Hostnames such as `localhost`, `*.local`, `*.internal`, and the hosting provider's internal domains are rejected.
+
+## 3.2 Address checks (at connection time)
+- The hostname is resolved by the service, and **every** returned address is checked.
+- Blocked ranges include: private (10/8, 172.16/12, 192.168/16), loopback (127/8, ::1), link-local (169.254/16, fe80::/10, including cloud metadata 169.254.169.254), carrier-grade NAT (100.64/10), unique local IPv6 (fc00::/7), multicast, reserved, unspecified, and IPv4-mapped IPv6 forms of all of them.
+- The connection is made to the **checked IP address** (with the original hostname for TLS and the Host header), so the DNS answer cannot change between the check and the connection (DNS rebinding).
+
+## 3.3 Redirects
+- Followed manually, maximum 5.
+- Every redirect target goes through 3.1 and 3.2 again.
+
+## 3.4 Limits
+- Connect timeout 5 s, total timeout per request 15 s, whole assessment 120 s.
+- Maximum response size 5 MB; reading stops after that.
+- Only text/html and a few expected content types are parsed.
+- Maximum 50 URLs per assessment, same site only, at most 2 requests per second to the same host.
+- User agent identifies Keep Track and links to a page explaining the scanner.
+
+## 3.5 Network layer (second line of defense)
+- The assessment worker runs in its own network with no route to the database, the web app's internal network or the cloud metadata service.
+- Its outbound traffic passes an egress filter that blocks the ranges in 3.2, even if application code has a bug.
+- The container runs as a non-root user with a read-only file system.
+
+## 3.6 Tests
+A dedicated test suite covers: private IPs, IPv6 forms, decimal and octal IP notation, DNS names that resolve to private addresses, redirects to internal addresses, rebinding attempts, oversized responses and slow responses. These tests run in CI and must pass for every change.
+
+# 4. Abuse Prevention
+
+| Control | Initial limit |
+|---|---|
+| Public assessment requests per IP | 5 per hour, 20 per day |
+| Public assessment requests per email | 3 per day |
+| Assessments for the same website (public) | 1 per 24 hours; a recent result is reused |
+| Contact and consultation forms per IP | 10 per hour |
+| Sign-in attempts | 5 per 15 minutes per account and per IP, then a delay |
+| Global assessment concurrency | Fixed number of workers; queue length limit |
+
+- Bot protection on public forms (Cloudflare Turnstile or similar, privacy-friendly).
+- A blocklist of hosts that asked not to be scanned is checked before every assessment.
+- Rate limits are stored in Redis and apply to the web app and the assessment service.
+
+## 4.1 What the assessment does and does not do
+
+Does: loads public pages, reads public HTML and headers, uses the PageSpeed Insights API, checks a limited number of same-site links, reads TLS and security headers of the homepage.
+
+Does not: sign in, submit forms, guess paths, scan ports, test for vulnerabilities, send attack payloads, or bypass robots or access controls.
+
+Anything beyond this list requires written authorization from the website owner, a defined scope and a time window, recorded in the system before work starts.
+
+# 5. Authentication and Sessions
+
+- Passwords: argon2id; minimum 12 characters; checked against known breached passwords.
+- Two-factor authentication (TOTP) is mandatory for SUPER_ADMIN and STAFF.
+- Customers sign in by magic link (single use, expires in 15 minutes).
+- Sessions: database sessions, `HttpOnly`, `Secure`, `SameSite=Lax` cookies. Admin sessions expire after 8 hours of inactivity.
+- Role or permission changes end the user's other sessions.
+- Account recovery for platform roles needs a SUPER_ADMIN.
+
+# 6. Authorization and Data Isolation
+
+- Every server action and route handler calls the module's policy before reading or writing data.
+- Platform roles: access by permission (see DATABASE.md, StaffPermission).
+- Organization roles: access only to their own organization's data. Every repository query includes `organizationId` from the access context, not from user input.
+- Row-level security in PostgreSQL is added before the customer portal goes live.
+- Tests check that a user of organization A receives "not found" (not "forbidden") for every resource of organization B.
+- Report links: 32 random bytes, only the hash is stored, valid for 30 days, can be revoked, not indexed by search engines (`noindex`), no personal data in the URL.
+- Assessment status pages (`/assessment/[id]`) show status only, not the report content, and use an unguessable ID.
+
+# 7. AI Safety
+
+- The model receives only structured findings and scores, never the raw HTML or text of the scanned website.
+- Strings from websites that appear in evidence (for example a page title) are length-limited and passed as data fields, not as instructions.
+- Output must match a JSON schema and reference existing finding IDs; otherwise it is rejected and retried, then marked FAILED.
+- The report never contains statements such as "your website is secure". A check on the output blocks these phrases in both languages.
+- No customer personal data (names, emails) is sent to the AI provider.
+- The provider's data retention settings must be configured to the lowest available level.
+
+# 8. Service-to-Service Security
+
+- Web app → assessment service: bearer token, private network only.
+- Assessment service → web app callback: HMAC-SHA256 signature over timestamp + body, maximum age 5 minutes, idempotency key per attempt. The internal endpoint is not reachable from the internet.
+- Different secrets for each direction and each environment; rotated at least every 6 months and immediately after any suspected leak.
+
+# 9. Secrets and Configuration
+
+- Secrets are stored in the hosting provider's secret manager, never in the repository.
+- `.env` files are in `.gitignore`; `.env.example` contains names only.
+- Environment variables are validated at startup (Zod in web, Pydantic Settings in the service). The app does not start with missing or invalid configuration.
+- Only variables prefixed `NEXT_PUBLIC_` reach the browser, and none of them is secret. CI checks this.
+- Secret scanning (GitHub secret scanning or gitleaks) runs on every push.
+
+# 10. Web Application Security
+
+- Input validation with Zod on every server entry point; output escaped by React (no `dangerouslySetInnerHTML` except for sanitized content from the CMS).
+- CSRF: Next.js server actions with origin checks; `SameSite` cookies.
+- Security headers: Content-Security-Policy (with nonces), Strict-Transport-Security, X-Content-Type-Options, Referrer-Policy, Permissions-Policy, frame-ancestors 'none'.
+- File uploads (deliverables, images): type and size checks, stored in object storage with private access and signed URLs, never served from the app domain as HTML.
+- Dependencies: Dependabot (npm and pip), lockfiles committed, CI fails on known critical vulnerabilities.
+
+# 11. Logging and Monitoring
+
+- Audit log (DATABASE.md 4.7) records at least: sign-ins of platform users, role and permission changes, lead status changes, report approval and sending, data exports, deletion of records, changes to case studies and services, and access granted to customer organizations.
+- Application logs are structured JSON with a request ID across both services. Passwords, tokens, secrets, full report contents and personal data are never logged.
+- Sentry in both apps, with personal data scrubbing enabled.
+- Alerts: repeated SSRF blocks from one source, failed sign-in bursts, callback signature failures, queue backlog, error rate increases.
+
+# 12. Privacy
+
+- The assessment form shows what is collected and why, with a link to the privacy policy; consent time is stored.
+- Personal data is limited to what is needed for follow-up.
+- Requests to access or delete personal data are handled by a SUPER_ADMIN and recorded in the audit log.
+- Analytics are privacy-friendly; non-essential cookies need consent.
+- Legal review is required for each target country before launch (for example Saudi PDPL and UAE PDPL).
+
+# 13. Incident Response (minimum)
+
+1. Contain: revoke sessions and tokens, rotate secrets, stop the assessment workers if needed.
+2. Assess: use the audit log and application logs to find what was affected.
+3. Notify: affected customers and authorities where the law requires it.
+4. Review: write a short report and add the missing control or test.
+
+# 14. Before Launch Checklist
+
+- [ ] SSRF test suite passes in CI.
+- [ ] Egress filter verified from the deployed assessment worker (internal addresses unreachable).
+- [ ] Two-factor authentication enforced for all platform users.
+- [ ] Organization isolation tests pass.
+- [ ] Security headers verified on production.
+- [ ] Rate limits and bot protection active on all public forms.
+- [ ] Secrets only in the secret manager; secret scanning active.
+- [ ] Backups restored successfully once.
+- [ ] Privacy policy, terms and scanner information page published.
+- [ ] External security review of the assessment service (recommended).

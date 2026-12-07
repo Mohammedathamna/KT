@@ -1,0 +1,11 @@
+# Build context for infra/docker/assessment-service.Dockerfile.
+# The virtual environment is created inside the image; secrets never enter it.
+.venv
+**/__pycache__
+.mypy_cache
+.pytest_cache
+.ruff_cache
+.env
+.env.*
+!.env.example
+tests

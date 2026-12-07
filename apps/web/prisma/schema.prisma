@@ -1,0 +1,171 @@
+// Keep Track application schema.
+// Prisma is the only owner of this schema (decision 0003). See docs/DATABASE.md.
+// Milestone M0 contains identity and audit tables only; other modules add theirs later.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "esm"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Locale {
+  en
+  ar
+}
+
+/// Keep Track team roles. Null on User means the user is not part of the team (decision 0004).
+enum PlatformRole {
+  SUPER_ADMIN
+  STAFF
+}
+
+enum OrganizationType {
+  CUSTOMER
+  AGENCY
+}
+
+enum OrganizationRole {
+  OWNER
+  MEMBER
+}
+
+model User {
+  id              String        @id @default(uuid(7)) @db.Uuid
+  /// Stored lowercase.
+  email           String        @unique
+  name            String?
+  locale          Locale        @default(en)
+  platformRole    PlatformRole?
+  /// argon2id hash. Required for platform roles (enforced in the identity module).
+  passwordHash    String?
+  /// Encrypted TOTP secret. Required for platform roles.
+  twoFactorSecret String?
+  emailVerifiedAt DateTime?
+  lastLoginAt     DateTime?
+  disabledAt      DateTime?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  permissions StaffPermission[]
+  memberships OrganizationMember[]
+  sessions    Session[]
+  accounts    Account[]
+  auditLogs   AuditLog[]
+
+  @@index([platformRole])
+}
+
+/// Fine-grained permissions for STAFF, for example "crm.write". SUPER_ADMIN has all.
+model StaffPermission {
+  id         String   @id @default(uuid(7)) @db.Uuid
+  userId     String   @db.Uuid
+  permission String
+  grantedAt  DateTime @default(now())
+  grantedBy  String?  @db.Uuid
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, permission])
+}
+
+model Organization {
+  id                  String           @id @default(uuid(7)) @db.Uuid
+  name                String
+  type                OrganizationType @default(CUSTOMER)
+  /// ISO 3166-1 alpha-2.
+  country             String?          @db.Char(2)
+  defaultLocale       Locale           @default(en)
+  /// Filled when a lead is converted (CRM module, milestone M6).
+  convertedFromLeadId String?          @db.Uuid
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+  deletedAt           DateTime?
+
+  members OrganizationMember[]
+}
+
+model OrganizationMember {
+  id             String           @id @default(uuid(7)) @db.Uuid
+  userId         String           @db.Uuid
+  organizationId String           @db.Uuid
+  role           OrganizationRole @default(MEMBER)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, organizationId])
+  @@index([organizationId])
+}
+
+// Session, Account and VerificationToken follow the shape Auth.js expects (milestone M3).
+
+model Session {
+  id           String   @id @default(uuid(7)) @db.Uuid
+  sessionToken String   @unique
+  userId       String   @db.Uuid
+  expires      DateTime
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Account {
+  id                String  @id @default(uuid(7)) @db.Uuid
+  userId            String  @db.Uuid
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+/// Append-only. The application's database role must not have UPDATE or DELETE on this table
+/// (applied in the deployment's database setup, see docs/SECURITY.md section 11).
+model AuditLog {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  /// Null for system actions.
+  actorId        String?  @db.Uuid
+  /// For example "user.role_changed".
+  action         String
+  targetType     String
+  targetId       String?  @db.Uuid
+  organizationId String?  @db.Uuid
+  /// Before/after values. Never secrets.
+  metadata       Json     @default("{}")
+  ip             String?
+  userAgent      String?
+  createdAt      DateTime @default(now())
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([targetType, targetId])
+  @@index([actorId, createdAt])
+  @@index([createdAt])
+}

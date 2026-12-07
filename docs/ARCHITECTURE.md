@@ -1,0 +1,324 @@
+# Keep Track — System Architecture
+
+**Document Version:** 1.0
+**Status:** Draft for founder approval
+**Related:** PROJECT_FOUNDATION.md, DATABASE.md, SECURITY.md, DEVELOPMENT_ROADMAP.md
+
+---
+
+# 1. Overview
+
+Keep Track is the name of the company and of the platform. The platform has two deployable parts:
+
+1. **Web application** (`apps/web`): a Next.js modular monolith that serves the public website, the admin dashboard, the CRM, project management, AI reporting and, later, the customer portal and SaaS features.
+2. **Assessment service** (`apps/assessment-service`): a Python (FastAPI) service with its own worker that runs website assessments. It is separate from the first release because it handles untrusted external URLs and long-running analysis.
+
+No other services are split out. New capabilities are added as modules inside the web application unless there is a documented reason.
+
+```
+                         ┌───────────────────────────────────────────┐
+  Visitors / Customers   │            apps/web (Next.js)             │
+  Keep Track team  ────► │                                           │
+                         │  Public site │ Admin │ Portal (Phase 3)   │
+                         │  ─────────── modules ───────────────────  │
+                         │  identity · crm · assessments · reports   │
+                         │  projects · content · notifications ·     │
+                         │  audit · billing (designed, inactive)     │
+                         └──────┬──────────────┬──────────────┬──────┘
+                                │ Prisma       │ BullMQ       │ HTTPS (OpenAPI,
+                                ▼              ▼              │ service token)
+                         ┌────────────┐  ┌──────────┐         ▼
+                         │ PostgreSQL │  │  Redis   │  ┌──────────────────────────┐
+                         └────────────┘  └────┬─────┘  │ apps/assessment-service  │
+                                ▲             │        │ FastAPI API + Arq worker │
+                                │             ▼        │ URL guard · collectors · │
+                         ┌──────┴───────┐ ┌────────┐   │ normalizer · scoring     │
+                         │ web worker   │ │ Redis  │◄──┤                          │
+                         │ (Node)       │ │ (queue │   └──────┬────────────┬──────┘
+                         │ AI reports,  │ │  db 1) │          │ signed     │ fetches public
+                         │ emails       │ └────────┘          │ callback   │ websites only
+                         └──────────────┘                     ▼            ▼
+                                                     apps/web /api/internal   Internet
+                                                                       (+ PageSpeed API)
+```
+
+# 2. Guiding Decisions
+
+| Decision | Reason |
+|---|---|
+| Modular monolith for the web app | One codebase, one deployment, clear module boundaries. Splitting later stays possible. |
+| Python assessment service from day one | The founder's decision. Python suits HTML parsing, crawling and data processing, and isolating the code that touches untrusted URLs limits the impact of a compromise. |
+| Prisma is the only owner of the application schema | Two ORMs writing to the same tables cause drift. The assessment service returns results through an API, and the web app stores them. |
+| Keep Track is the platform operator, not a tenant | The Keep Track team works above all customer organizations through platform roles. Customer data is still isolated per organization. |
+| Organization ownership from the first release | Avoids rebuilding the data model when the SaaS phase starts. |
+| Arabic and English from the first commit | RTL is harder to add later than to build in from the start. |
+
+# 3. Repository Structure
+
+A single Git repository (monorepo):
+
+```
+keep-track/
+├── apps/
+│   ├── web/                        Next.js application (TypeScript)
+│   │   ├── prisma/                 schema.prisma, migrations, seed
+│   │   ├── messages/               en.json, ar.json (UI translations)
+│   │   ├── src/
+│   │   │   ├── app/
+│   │   │   │   ├── [locale]/       public website (en, ar)
+│   │   │   │   ├── admin/          admin dashboard (Keep Track team)
+│   │   │   │   ├── portal/         customer portal (Phase 3)
+│   │   │   │   └── api/
+│   │   │   │       ├── public/     assessment requests, contact forms
+│   │   │   │       └── internal/   assessment-service callbacks
+│   │   │   ├── modules/            business modules (see section 4)
+│   │   │   ├── components/         shared UI components
+│   │   │   ├── lib/                db client, auth, i18n, logging, env
+│   │   │   └── worker/             Node worker entry point (BullMQ)
+│   │   └── tests/
+│   └── assessment-service/         Python 3.12 (FastAPI)
+│       ├── app/
+│       │   ├── api/                HTTP endpoints
+│       │   ├── security/           URL validation, SSRF guard, safe HTTP client
+│       │   ├── collectors/         pagespeed, html, links, technology, security_headers
+│       │   ├── normalize/          converts raw output to findings
+│       │   ├── scoring/            category and overall scores
+│       │   ├── callbacks/          signed delivery to the web app
+│       │   └── worker.py           Arq worker
+│       ├── tests/
+│       └── pyproject.toml
+├── packages/
+│   ├── design-tokens/              colors, typography, spacing (shared)
+│   └── assessment-contract/        TypeScript types generated from the service's OpenAPI
+├── infra/
+│   ├── docker-compose.yml          local development
+│   └── docker/                     Dockerfiles per app
+├── docs/
+├── CLAUDE.md
+└── .github/workflows/              CI
+```
+
+Package management: pnpm workspaces for TypeScript, uv for Python.
+
+# 4. Web Application Modules
+
+Each module lives in `apps/web/src/modules/<name>/` with the same internal layout:
+
+```
+modules/crm/
+├── schemas.ts       Zod schemas (input validation, API contracts)
+├── service.ts       business logic (no React, no HTTP)
+├── repository.ts    database access through Prisma
+├── policies.ts      authorization rules
+├── actions.ts       server actions / route handlers (thin)
+├── components/      UI belonging to this module
+└── index.ts         the module's public interface
+```
+
+Rules:
+- Other modules import only from a module's `index.ts`.
+- UI components never call Prisma directly.
+- Every write path validates input with Zod and checks a policy on the server.
+
+| Module | Responsibility | Phase |
+|---|---|---|
+| identity | Users, sessions, platform roles, organizations, memberships | MVP |
+| content | Services, case studies (Our Work), insights, bilingual content | MVP |
+| crm | Leads, contacts, activities, statuses, follow-up reminders | MVP |
+| assessments | Websites, assessment requests, status, communication with the assessment service, stored results | MVP |
+| reports | AI report generation, report links, export | MVP |
+| projects | Proposals, projects, milestones, tasks, deliverables | MVP (basics) |
+| notifications | Email and in-app notifications | MVP |
+| audit | Audit log of important actions | MVP |
+| portal | Customer-facing views | Phase 3 |
+| billing | Plans, subscriptions, usage, quotas | Designed now, active in Phase 4 |
+
+# 5. Assessment Service
+
+## 5.1 Responsibilities
+
+- Validate and normalize URLs again (it never trusts the web app's validation alone).
+- Collect permitted public information about a website.
+- Normalize raw results into findings with evidence.
+- Calculate category scores and the overall score.
+- Deliver results to the web app.
+
+It does **not**: store customer data long-term, write to the application database, call the AI model, send emails or know about leads.
+
+## 5.2 API (internal only)
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | /v1/assessments | Accept a job: `{ assessment_id, url, locale, checks[] }`. Returns 202. |
+| GET | /v1/assessments/{id} | Job status (fallback if a callback is lost) |
+| POST | /v1/url-check | Validate a URL without running an assessment (used by the form) |
+| GET | /health | Liveness and readiness |
+
+Authentication: a service token in the `Authorization` header. The service is not exposed to the internet.
+
+## 5.3 Pipeline
+
+```
+receive job → URL guard → collectors (in parallel, each with a timeout)
+            → normalize to findings → score → deliver signed callback
+```
+
+Collectors in the first release:
+
+| Collector | Source | Feeds |
+|---|---|---|
+| pagespeed | Google PageSpeed Insights API (mobile and desktop) | Performance, Accessibility, SEO, Mobile Experience |
+| html | Safe HTTP fetch of the homepage, parsed with selectolax | SEO (title, meta, headings, hreflang, canonical), Technical Quality |
+| links | Limited crawl of same-site links (max 50 URLs, depth 1) | Technical Quality (broken links) |
+| technology | Response headers and HTML signatures | Technology identification (informational, not scored) |
+| security_headers | Response headers and TLS of the homepage only | Security section (reported separately, not scored) |
+
+Using the PageSpeed Insights API in the first release means Google's servers load the website, not ours. Running Lighthouse locally (with headless Chrome) is planned later, inside a sandbox whose network access is filtered at the network level, because a browser cannot be protected by the Python URL guard alone. The staged plan for regional measurement and scaling is in [ASSESSMENT_ENGINE_EVOLUTION.md](ASSESSMENT_ENGINE_EVOLUTION.md).
+
+## 5.4 Scoring
+
+Weights from PROJECT_FOUNDATION.md section 6:
+
+| Category | Weight |
+|---|---:|
+| Performance | 25% |
+| SEO | 20% |
+| Accessibility | 20% |
+| Mobile Experience | 20% |
+| Technical Quality | 15% |
+
+- If a category cannot be measured, it is marked `unavailable`, and the overall score is calculated from the remaining weights and labeled "partial".
+- Security is never included in the overall score.
+- The scoring version is stored with every result (`scoring_version`), so scores from different versions are never compared silently.
+
+## 5.5 Delivering Results
+
+1. The worker sends `POST /api/internal/assessments/{id}/result` to the web app.
+2. The request body is signed with HMAC-SHA256 (shared secret, timestamp, maximum age 5 minutes).
+3. The web app verifies the signature, validates the body with Zod and stores it through Prisma.
+4. Callbacks are retried with backoff; the web app processes them idempotently (same assessment and attempt = no duplicate).
+5. If no callback arrives within the timeout, the web app polls `GET /v1/assessments/{id}`.
+
+Raw tool output (for example the full PageSpeed JSON) is stored in object storage; the database keeps a reference.
+
+# 6. Main Flows
+
+## 6.1 Public Assessment Request
+
+```
+1. Visitor fills /assessment (URL, business type, country, language, name, email).
+2. Web app: Zod validation, rate limit, bot protection, basic URL check.
+3. Web app creates Lead (or updates an existing one), Website and Assessment (status: QUEUED).
+4. Web app calls assessment-service POST /v1/assessments.
+5. Visitor sees /assessment/[id] with the live status.
+6. Assessment service runs the pipeline and sends the signed callback.
+7. Web app stores results and findings (status: SCORED) and queues an AI report job.
+8. Node worker generates the AI report (Arabic or English) from the stored findings.
+9. Status: COMPLETED. Email with a /reports/[token] link is sent.
+10. Lead status changes to "Assessment Completed"; the team is notified.
+```
+
+## 6.2 Lead to Customer
+
+```
+Lead (Qualified) → Proposal (Sent → Accepted) → Organization created for the customer
+→ Lead's websites and assessments move to the organization → Project created
+→ (Phase 3) customer users are invited to the portal
+```
+
+# 7. AI Reporting
+
+- Runs in the Node worker of the web app (module `reports`), not in the assessment service.
+- Input: only structured, stored findings and scores. Raw website content is never sent to the model, which limits prompt injection from scanned websites.
+- Output: a structured JSON schema (summary, grouped issues, priorities, recommendations), validated with Zod before it is saved.
+- Every recommendation refers to one or more finding IDs. Output that refers to findings that do not exist is rejected.
+- The report labels verified findings and suggestions separately.
+- The model name and prompt version are stored with every report.
+- Staff can edit a report before it is sent; changes are recorded (feeds the "AI report correction rate" KPI).
+
+# 8. Identity and Access
+
+Two independent levels:
+
+| Level | Roles | Scope |
+|---|---|---|
+| Platform (Keep Track team) | SUPER_ADMIN, STAFF | All data, according to permissions. Used in /admin. |
+| Organization (customers, later agencies) | OWNER, MEMBER | Only their organization's data. Used in /portal. |
+
+- A user can have a platform role, organization memberships, or both.
+- Authentication: Auth.js with database sessions. Email and password with mandatory two-factor authentication for platform roles. Magic link sign-in for customers.
+- Authorization runs on the server in each module's `policies.ts`. Hiding a button in the UI is not authorization.
+
+# 9. Internationalization
+
+- Library: next-intl.
+- Routes: `/en/...` and `/ar/...`. **English is the primary (default) language.** The root `/` redirects to `/ar` only when the browser asks for Arabic first; in every other case it redirects to `/en`. A visitor's manual language choice is remembered in a cookie and takes precedence.
+- `<html lang dir>` is set per locale. Layouts use CSS logical properties (`ms-`, `me-`, `ps-`, `pe-` in Tailwind) so RTL works without separate styles.
+- Content in the database (services, case studies, insights) is stored per locale (see DATABASE.md).
+- Fonts: Inter (English), IBM Plex Sans Arabic (Arabic), loaded through next/font.
+- Assessment reports are generated in the language the visitor selected.
+
+# 10. Design System
+
+- Tokens in `packages/design-tokens`, exported to Tailwind:
+
+| Token | Value |
+|---|---|
+| color.navy (primary) | #0B1F44 |
+| color.blue (accent, primary actions) | #2563EB |
+| color.cyan (secondary highlights) | #06B6D4 |
+| color.gray-soft (background) | #F1F5F9 |
+| color.slate (secondary text) | #64748B |
+
+- Accessible component base: Radix UI primitives (through shadcn/ui), styled with the tokens.
+- Every color pair used for text is checked against WCAG 2.2 AA contrast.
+
+# 11. Technology Summary
+
+| Area | Choice |
+|---|---|
+| Web app | Next.js (App Router), React, TypeScript strict |
+| Styling | Tailwind CSS, design tokens |
+| Forms and validation | React Hook Form, Zod |
+| Database | PostgreSQL, Prisma |
+| Web app jobs | BullMQ on Redis |
+| Assessment service | Python 3.12, FastAPI, Pydantic v2, httpx, selectolax |
+| Assessment jobs | Arq on Redis (separate Redis database from BullMQ) |
+| AI | OpenAI API with structured outputs |
+| Email | Transactional email provider (to be chosen: Resend or Postmark) |
+| Files | S3-compatible object storage |
+| Monitoring | Sentry (both apps), structured JSON logs |
+| CI/CD | GitHub Actions |
+| Containers | Docker; docker-compose for local development |
+
+# 12. Environments and Deployment
+
+| Environment | Purpose |
+|---|---|
+| local | docker-compose: Postgres, Redis, web, web worker, assessment API, assessment worker |
+| staging | Same as production, test data only, protected by sign-in |
+| production | Public |
+
+Deployment requirements:
+- Web app, web worker, assessment API and assessment worker are deployed as separate containers.
+- The assessment service is reachable only from the web app's private network.
+- The assessment worker's outbound traffic goes through an egress filter that blocks private and internal address ranges (see SECURITY.md).
+- Database migrations run in CI before the new version starts; they are never run automatically by the app at startup.
+- The hosting provider is to be chosen; the design does not depend on one.
+
+# 13. Quality Gates (CI)
+
+Every pull request runs:
+- Web: `tsc --noEmit`, ESLint, Vitest unit tests, Prisma schema validation.
+- Assessment service: ruff, mypy (strict), pytest, including the SSRF test suite.
+- Contract check: the TypeScript types in `packages/assessment-contract` match the service's current OpenAPI schema.
+- Playwright tests for critical flows (assessment request, admin sign-in) in both languages.
+
+# 14. Open Decisions
+
+| # | Decision | Owner |
+|---|---|---|
+| 1 | Hosting provider | Founder + engineering |
+| 2 | Email provider | Engineering |
+| 3 | Whether to run local Lighthouse, and when (triggers in ASSESSMENT_ENGINE_EVOLUTION.md) | Engineering, after MVP |
+| 4 | How agencies get their own CRM in Phase 4 (see DATABASE.md section 6) | Founder + engineering |

@@ -1,0 +1,133 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web:
+    name: Web app and packages
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: keeptrack_ci
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U ci -d keeptrack_ci"
+          --health-interval 5s --health-timeout 3s --health-retries 10
+    env:
+      # Test-only values; no real secrets in CI.
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/keeptrack_ci
+      REDIS_URL: redis://localhost:6379/0
+      ASSESSMENT_SERVICE_URL: http://localhost:8000
+      ASSESSMENT_SERVICE_TOKEN: ci-token-ci-token-ci-token-ci-token-ci
+      ASSESSMENT_CALLBACK_SECRET: ci-callback-ci-callback-ci-callback-ci
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Install (also generates the Prisma client)
+        run: pnpm install --frozen-lockfile
+      - name: Validate Prisma schema
+        run: pnpm --filter @keep-track/web db:validate
+      - name: Type check
+        run: pnpm typecheck
+      - name: Lint
+        run: pnpm lint
+      - name: Unit tests
+        run: pnpm test
+      - name: Apply migrations to an empty database
+        run: pnpm --filter @keep-track/web db:deploy
+      - name: Migrations match the schema
+        working-directory: apps/web
+        run: pnpm exec prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code
+      - name: Build web app and worker
+        run: pnpm --filter @keep-track/web build
+      - name: No secrets in browser-exposed variables
+        run: |
+          if grep -rEho "NEXT_PUBLIC_[A-Z0-9_]*(SECRET|TOKEN|KEY|PASSWORD)[A-Z0-9_]*" apps/web/src apps/web/*.ts; then
+            echo "A NEXT_PUBLIC_ variable looks like a secret. Browser-exposed variables must never be secret." && exit 1
+          fi
+
+  assessment-service:
+    name: Assessment service
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/assessment-service
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - name: Install
+        run: uv sync --frozen
+      - name: Lint
+        run: uv run ruff check . && uv run ruff format --check .
+      - name: Type check (strict)
+        run: uv run mypy
+      - name: Tests
+        run: uv run pytest
+
+  contract:
+    name: API contract is up to date
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile --filter @keep-track/assessment-contract
+      - name: Export OpenAPI schema
+        working-directory: apps/assessment-service
+        run: uv sync --frozen && uv run python -m app.export_openapi
+      - name: Generate TypeScript types
+        run: pnpm contract:generate
+      - name: Fail if generated files changed
+        run: |
+          git diff --exit-code -- apps/assessment-service/openapi.json packages/assessment-contract/src/schema.ts \
+            || (echo "Run 'uv run python -m app.export_openapi' and 'pnpm contract:generate', then commit." && exit 1)
+
+  docker:
+    name: Docker images build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: docker/setup-buildx-action@v3
+      - name: Web image
+        run: docker build -f infra/docker/web.Dockerfile --target web .
+      - name: Worker image
+        run: docker build -f infra/docker/web.Dockerfile --target worker .
+      - name: Assessment service image
+        run: docker build -f infra/docker/assessment-service.Dockerfile apps/assessment-service
+
+  secrets:
+    name: Secret scanning
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - name: gitleaks
+        run: |
+          docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:latest \
+            git /repo --redact --verbose --exit-code 1

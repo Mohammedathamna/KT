@@ -1,0 +1,17 @@
+/*
+ * Keep Track design tokens for Tailwind CSS v4.
+ * Values must match src/index.ts (checked by tests).
+ * Usage: `@import "@keep-track/design-tokens/tokens.css";` after `@import "tailwindcss";`
+ */
+
+@theme {
+  --color-navy: #0B1F44;
+  --color-blue: #2563EB;
+  --color-cyan: #06B6D4;
+  --color-gray-light: #F1F5F9;
+  --color-slate: #64748B;
+  --color-white: #FFFFFF;
+
+  --font-en: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-ar: "IBM Plex Sans Arabic", ui-sans-serif, system-ui, sans-serif;
+}

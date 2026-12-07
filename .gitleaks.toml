@@ -1,0 +1,11 @@
+# Secret scanning configuration (docs/SECURITY.md section 9).
+# Uses gitleaks' default rules. Only placeholder and CI test values are allowed below.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Placeholders in example files and test-only values in CI"
+paths = [
+  '''(^|/)\.env\.example$''',
+  '''^\.github/workflows/ci\.yml$''',
+]

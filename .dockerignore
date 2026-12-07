@@ -1,0 +1,22 @@
+# Build context for infra/docker/web.Dockerfile (repository root).
+# Dependencies and build output are created inside the image, never copied from the host:
+# host node_modules (Windows pnpm links) would overwrite the image's own install.
+**/node_modules
+**/.next
+**/dist
+**/*.tsbuildinfo
+apps/web/src/generated
+
+# Secrets must never enter an image (docs/SECURITY.md section 9).
+**/.env
+**/.env.*
+!**/.env.example
+**/*.pem
+**/*.key
+
+# Not needed by the web image.
+.git
+.github
+docs
+apps/assessment-service
+**/*.log
