@@ -19,7 +19,7 @@ The identity board colors are the official palette: Deep Navy #0B1F44, Electric 
 
 ## Consequences
 
-Design tokens use these values. A blue version of the logo files is still needed for production use.
+Design tokens use these values. The KT monogram is available as SVG in docs/brand/ (decision 0009).
 
 ## References
 

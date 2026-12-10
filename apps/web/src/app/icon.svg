@@ -1,0 +1,16 @@
+<!-- Keep Track app icon: KT monogram on Deep Navy (decision 0009). -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="kt-icon-gradient" x1="0" y1="80" x2="128" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#2563EB"/>
+      <stop offset="1" stop-color="#06B6D4"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="14" fill="#0B1F44"/>
+  <g transform="translate(6 16) scale(0.4)" fill="url(#kt-icon-gradient)">
+    <path d="M14 72 L30 72 L46 8 L30 8 Z"/>
+    <path d="M36 42 L64 8 L124 8 L114 24 L72 24 L46 52 Z"/>
+    <path d="M44 50 L56 40 L70 72 L52 72 Z"/>
+    <path d="M80 24 L97 24 L85 72 L68 72 Z"/>
+  </g>
+</svg>

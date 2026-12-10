@@ -10,7 +10,7 @@ Use these terms the same way in code, UI text, reports and documents. The Arabic
 
 | English | Arabic | Meaning |
 |---|---|---|
-| Tagline | اكتشف. حدّث. حسّن. | "Discover. Modernize. Optimize." The Arabic version is a proposal awaiting approval. |
+| Tagline | اكتشف. حدّث. حسّن. | "Discover. Modernize. Optimize." Arabic version approved (decision 0009). |
 | Keep Track | Keep Track | The name of the company and of the platform. Not translated. Keep Track is the platform operator, never a customer organization. |
 | Platform | المنصة | The whole Keep Track software: web application and assessment service. |
 | Web app | تطبيق الويب | `apps/web`, the Next.js application. |

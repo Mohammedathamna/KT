@@ -1,8 +1,8 @@
 # 0009. Bilingual shell and UI foundation choices
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-10
-- **Decided by:** Engineering (milestone M1), for founder approval
+- **Decided by:** Engineering proposal (milestone M1), approved by the founder
 
 ## Context
 
@@ -13,7 +13,7 @@ Milestone M1 builds the bilingual shell and the base components. Several impleme
 1. **Fonts are self-hosted** with `next/font/local` from the `@fontsource` packages (Inter variable, IBM Plex Sans Arabic 400–700, Arabic subset). Latin characters on Arabic pages use Inter.
 2. **Accessibility is tested with Playwright and axe** (`@axe-core/playwright`) against the production build, in both languages, on a desktop and a mobile viewport. Serious and critical WCAG 2.2 A/AA violations fail CI.
 3. **One functional color is added to the tokens:** Error `#B91C1C`, for validation and error messages only (contrast 6.5:1 on white). It is not a brand color.
-4. **The header and footer use a text wordmark** ("Keep Track") until the production logo files exist (decision 0007). The `Logo` component is the only place to change.
+4. **Logo in code:** the Connected KT monogram as SVG (`apps/web/src/components/layout/logo.tsx`, files in `docs/brand/` and `apps/web/public/brand/`) next to the "Keep Track" wordmark set as live text in Inter. The monogram is a vector rebuild of the identity board (decision 0007). The `Logo` component is the only place to change.
 5. **The language selector is a single link** to the same page in the other language (two languages only). A manual choice is stored in the `NEXT_LOCALE` cookie for one year (decision 0005).
 6. **The component preview page** is `/[locale]/design-system`: not indexed, and a 404 when `APP_ENV=production`.
 
@@ -27,7 +27,7 @@ Milestone M1 builds the bilingual shell and the base components. Several impleme
 
 - Builds (local, CI, Docker) need no network access for fonts, and visitors' browsers make no font requests to third parties.
 - CI installs Playwright's Chromium (about one minute). Locally, `PLAYWRIGHT_CHANNEL=msedge` or `chrome` uses an installed browser instead.
-- The Arabic tagline ("اكتشف. حدّث. حسّن.") and the Arabic service names are proposals and need founder approval (GLOSSARY.md).
+- The Arabic tagline "اكتشف. حدّث. حسّن." is approved with this decision. The Arabic service and solution names remain proposals until the Arabic website content is written (GLOSSARY.md).
 
 ## References
 

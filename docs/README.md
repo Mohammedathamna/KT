@@ -22,6 +22,7 @@ docs/
 │   └── HOMEPAGE_DESIGN_SPECIFICATION.md   homepage, section by section
 ├── brand/
 │   ├── brand-identity-board.png       approved brand identity
+│   ├── kt-monogram.svg                KT monogram, gradient (also -white and -navy versions)
 │   └── kt-logo-concept-mint.png       earlier logo concept (not approved)
 └── decisions/
     ├── README.md                      decision log and template

@@ -277,6 +277,7 @@ Two independent levels:
 - Every color pair used for text is checked against WCAG 2.2 AA contrast.
 - Components: `apps/web/src/components/ui/` (Button, ButtonLink, Input, Card, Container, SkipLink, icons) and `apps/web/src/components/layout/` (Header, Footer, LanguageSelector, Logo). Layouts use logical properties only (`ms-`, `pe-`, `start-`, `end-`), and directional icons flip with `rtl:`.
 - Fonts are self-hosted with `next/font/local` (decision 0009).
+- Logo: KT monogram SVG (`docs/brand/kt-monogram*.svg`, copied to `apps/web/public/brand/`; app icon `apps/web/src/app/icon.svg`) beside the "Keep Track" wordmark in live text. A unit test keeps the shapes identical everywhere.
 - Preview of all components in both languages: `/en/design-system` and `/ar/design-system` (not available in production).
 
 # 11. Technology Summary
