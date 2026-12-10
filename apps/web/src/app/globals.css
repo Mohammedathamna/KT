@@ -1,2 +1,36 @@
 @import "tailwindcss";
 @import "@keep-track/design-tokens/tokens.css";
+
+/*
+ * Connect the fonts loaded by next/font (src/app/fonts.ts) to the design-token font names.
+ * Arabic pages fall back to Inter for Latin characters.
+ */
+@theme inline {
+  --font-en: var(--font-inter), "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-ar: var(--font-plex-arabic), var(--font-inter), "IBM Plex Sans Arabic", ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  /* One visible focus style everywhere (WCAG 2.4.7). Blue passes 3:1 on white, soft gray and navy. */
+  :focus-visible {
+    outline: 3px solid var(--color-blue);
+    outline-offset: 2px;
+  }
+
+  /* The main landmark receives focus from the skip link; it needs no outline of its own. */
+  main:focus {
+    outline: none;
+  }
+}
+
+/* Respect the visitor's motion preference (WCAG 2.3.3). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

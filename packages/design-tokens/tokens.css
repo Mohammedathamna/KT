@@ -11,6 +11,8 @@
   --color-gray-light: #F1F5F9;
   --color-slate: #64748B;
   --color-white: #FFFFFF;
+  /* Functional color for validation and error messages (decision 0009). */
+  --color-error: #B91C1C;
 
   --font-en: "Inter", ui-sans-serif, system-ui, sans-serif;
   --font-ar: "IBM Plex Sans Arabic", ui-sans-serif, system-ui, sans-serif;

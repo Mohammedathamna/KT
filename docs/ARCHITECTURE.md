@@ -257,6 +257,8 @@ Two independent levels:
 - Content in the database (services, case studies, insights) is stored per locale (see DATABASE.md).
 - Fonts: Inter (English), IBM Plex Sans Arabic (Arabic), loaded through next/font.
 - Assessment reports are generated in the language the visitor selected.
+- Code: `apps/web/src/i18n/` (routing, navigation helpers, message loading), `apps/web/src/proxy.ts` (locale redirects; Next.js 16 calls middleware "proxy"; API routes are excluded), `apps/web/messages/en.json` and `ar.json` (a unit test keeps their keys and placeholders identical). Pages live under `app/[locale]/`.
+- Use the `Link`, `redirect` and `usePathname` from `@/i18n/navigation`, never `next/link` directly, so the locale is kept.
 
 # 10. Design System
 
@@ -270,8 +272,12 @@ Two independent levels:
 | color.gray-soft (background) | #F1F5F9 |
 | color.slate (secondary text) | #64748B |
 
-- Accessible component base: Radix UI primitives (through shadcn/ui), styled with the tokens.
+- Functional color: error `#B91C1C`, for validation and error messages only (decision 0009).
+- Accessible component base: Radix UI primitives (through shadcn/ui), styled with the tokens. Used where behavior is complex (the mobile menu uses Radix Dialog); simple components are plain HTML.
 - Every color pair used for text is checked against WCAG 2.2 AA contrast.
+- Components: `apps/web/src/components/ui/` (Button, ButtonLink, Input, Card, Container, SkipLink, icons) and `apps/web/src/components/layout/` (Header, Footer, LanguageSelector, Logo). Layouts use logical properties only (`ms-`, `pe-`, `start-`, `end-`), and directional icons flip with `rtl:`.
+- Fonts are self-hosted with `next/font/local` (decision 0009).
+- Preview of all components in both languages: `/en/design-system` and `/ar/design-system` (not available in production).
 
 # 11. Technology Summary
 
@@ -312,7 +318,7 @@ Every pull request runs:
 - Web: `tsc --noEmit`, ESLint, Vitest unit tests, Prisma schema validation.
 - Assessment service: ruff, mypy (strict), pytest, including the SSRF test suite.
 - Contract check: the TypeScript types in `packages/assessment-contract` match the service's current OpenAPI schema.
-- Playwright tests for critical flows (assessment request, admin sign-in) in both languages.
+- Playwright tests in both languages, on a desktop and a mobile viewport: locale routing, keyboard navigation, the mobile menu, and an axe accessibility check that fails on serious or critical WCAG 2.2 A/AA issues (since M1). Critical flows (assessment request, admin sign-in) are added with their milestones.
 
 # 14. Open Decisions
 

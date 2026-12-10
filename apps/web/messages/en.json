@@ -1,0 +1,88 @@
+{
+  "metadata": {
+    "titleTemplate": "%s | Keep Track",
+    "defaultTitle": "Keep Track",
+    "description": "Discover. Modernize. Optimize."
+  },
+  "common": {
+    "brand": "Keep Track",
+    "tagline": "Discover. Modernize. Optimize.",
+    "skipToContent": "Skip to main content",
+    "homeLink": "Keep Track home"
+  },
+  "nav": {
+    "label": "Main",
+    "services": "Services",
+    "solutions": "Solutions",
+    "work": "Our Work",
+    "about": "About",
+    "insights": "Insights",
+    "contact": "Contact",
+    "getStarted": "Get Started",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "menuTitle": "Menu"
+  },
+  "language": {
+    "label": "Language",
+    "switchTo": "Switch language to {language}",
+    "en": "English",
+    "ar": "العربية"
+  },
+  "services": {
+    "websiteAssessment": "Website Intelligence & Assessment",
+    "websiteModernization": "Website Modernization",
+    "technicalExcellence": "Technical Excellence",
+    "continuousOptimization": "Continuous Optimization"
+  },
+  "solutions": {
+    "ecommerce": "E-commerce",
+    "serviceBusinesses": "Service Businesses"
+  },
+  "footer": {
+    "label": "Footer",
+    "servicesHeading": "Services",
+    "solutionsHeading": "Solutions",
+    "companyHeading": "Company",
+    "legalHeading": "Legal",
+    "privacy": "Privacy Policy",
+    "terms": "Terms of Service",
+    "copyright": "© {year} Keep Track. All rights reserved."
+  },
+  "home": {
+    "title": "Keep Track",
+    "status": "The public website is being built. This page is a placeholder."
+  },
+  "notFound": {
+    "title": "Page not found",
+    "description": "The page you are looking for does not exist or has not been published yet.",
+    "backHome": "Back to the homepage"
+  },
+  "designSystem": {
+    "title": "Design system",
+    "intro": "Components, colors and type of the Keep Track interface. Internal preview, not part of the public website.",
+    "colorsHeading": "Colors",
+    "colorsIntro": "Official palette (decision 0007). Text uses only the approved contrast pairs.",
+    "typographyHeading": "Typography",
+    "typographyIntro": "Inter for English, IBM Plex Sans Arabic for Arabic. Bold for headings, regular for body text, medium for interface elements.",
+    "headingSample": "Your website deserves more than a redesign.",
+    "bodySample": "We identify what is holding your digital presence back, modernize the experience, and help your business move forward.",
+    "buttonsHeading": "Buttons",
+    "primaryButton": "Analyze Your Website",
+    "secondaryButton": "Explore Our Services",
+    "ghostButton": "Learn more",
+    "disabledButton": "Unavailable",
+    "onDarkHeading": "On a dark section",
+    "formsHeading": "Form fields",
+    "urlLabel": "Website address",
+    "urlHint": "For example: https://example.com",
+    "emailLabel": "Business email",
+    "emailError": "Enter a valid email address.",
+    "cardsHeading": "Cards",
+    "cardTitle": "Website Modernization",
+    "cardBody": "Improve the experience, design, architecture and technical quality of an existing website.",
+    "cardLink": "Learn more",
+    "directionHeading": "Direction",
+    "directionIntro": "Layouts use logical properties, so the same components mirror correctly in Arabic. Directional icons flip; other icons do not."
+  }
+}

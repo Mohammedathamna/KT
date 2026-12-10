@@ -1,0 +1,88 @@
+{
+  "metadata": {
+    "titleTemplate": "%s | Keep Track",
+    "defaultTitle": "Keep Track",
+    "description": "اكتشف. حدّث. حسّن."
+  },
+  "common": {
+    "brand": "Keep Track",
+    "tagline": "اكتشف. حدّث. حسّن.",
+    "skipToContent": "انتقل إلى المحتوى الرئيسي",
+    "homeLink": "الصفحة الرئيسية لـ Keep Track"
+  },
+  "nav": {
+    "label": "الرئيسية",
+    "services": "الخدمات",
+    "solutions": "الحلول",
+    "work": "أعمالنا",
+    "about": "من نحن",
+    "insights": "رؤى",
+    "contact": "تواصل معنا",
+    "getStarted": "ابدأ الآن",
+    "openMenu": "فتح القائمة",
+    "closeMenu": "إغلاق القائمة",
+    "menuTitle": "القائمة"
+  },
+  "language": {
+    "label": "اللغة",
+    "switchTo": "تغيير اللغة إلى {language}",
+    "en": "English",
+    "ar": "العربية"
+  },
+  "services": {
+    "websiteAssessment": "فحص وتحليل المواقع",
+    "websiteModernization": "تحديث المواقع",
+    "technicalExcellence": "التميز التقني",
+    "continuousOptimization": "التحسين المستمر"
+  },
+  "solutions": {
+    "ecommerce": "المتاجر الإلكترونية",
+    "serviceBusinesses": "الشركات الخدمية"
+  },
+  "footer": {
+    "label": "تذييل الصفحة",
+    "servicesHeading": "الخدمات",
+    "solutionsHeading": "الحلول",
+    "companyHeading": "الشركة",
+    "legalHeading": "قانوني",
+    "privacy": "سياسة الخصوصية",
+    "terms": "شروط الخدمة",
+    "copyright": "© {year} Keep Track. جميع الحقوق محفوظة."
+  },
+  "home": {
+    "title": "Keep Track",
+    "status": "الموقع العام قيد الإنشاء. هذه صفحة مؤقتة."
+  },
+  "notFound": {
+    "title": "الصفحة غير موجودة",
+    "description": "الصفحة التي تبحث عنها غير موجودة أو لم تُنشر بعد.",
+    "backHome": "العودة إلى الصفحة الرئيسية"
+  },
+  "designSystem": {
+    "title": "نظام التصميم",
+    "intro": "مكونات واجهة Keep Track وألوانها وخطوطها. معاينة داخلية، وليست جزءاً من الموقع العام.",
+    "colorsHeading": "الألوان",
+    "colorsIntro": "لوحة الألوان الرسمية (القرار 0007). النصوص تستخدم أزواج التباين المعتمدة فقط.",
+    "typographyHeading": "الخطوط",
+    "typographyIntro": "خط Inter للإنجليزية وخط IBM Plex Sans Arabic للعربية. العريض للعناوين، والعادي للنصوص، والمتوسط لعناصر الواجهة.",
+    "headingSample": "موقعك يستحق أكثر من مجرد إعادة تصميم.",
+    "bodySample": "نحدد ما يعيق حضورك الرقمي، ونحدّث التجربة، ونساعد عملك على التقدم.",
+    "buttonsHeading": "الأزرار",
+    "primaryButton": "حلّل موقعك",
+    "secondaryButton": "استكشف خدماتنا",
+    "ghostButton": "اعرف المزيد",
+    "disabledButton": "غير متاح",
+    "onDarkHeading": "على قسم داكن",
+    "formsHeading": "حقول النماذج",
+    "urlLabel": "عنوان الموقع",
+    "urlHint": "مثال: https://example.com",
+    "emailLabel": "البريد الإلكتروني للعمل",
+    "emailError": "أدخل بريداً إلكترونياً صحيحاً.",
+    "cardsHeading": "البطاقات",
+    "cardTitle": "تحديث المواقع",
+    "cardBody": "تحسين تجربة الموقع الحالي وتصميمه وبنيته وجودته التقنية.",
+    "cardLink": "اعرف المزيد",
+    "directionHeading": "الاتجاه",
+    "directionIntro": "تستخدم التخطيطات خصائص منطقية، فتنعكس المكونات نفسها بشكل صحيح في العربية. الأيقونات الاتجاهية تنقلب، والأيقونات الأخرى لا تنقلب."
+  }
+}

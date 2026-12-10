@@ -17,6 +17,7 @@ const cssVariableNames: Record<ColorName, string> = {
   grayLight: "--color-gray-light",
   slate: "--color-slate",
   white: "--color-white",
+  error: "--color-error",
 };
 
 describe("contrastRatio", () => {

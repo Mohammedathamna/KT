@@ -18,6 +18,11 @@ export const colors = {
   /** Slate: secondary text on white. */
   slate: "#64748B",
   white: "#FFFFFF",
+  /**
+   * Error: validation and error messages only. Functional color, not part of the brand
+   * palette (decision 0009). Never the only signal: always paired with text.
+   */
+  error: "#B91C1C",
 } as const;
 
 export type ColorName = keyof typeof colors;
@@ -60,6 +65,8 @@ export const approvedPairs: readonly ColorPair[] = [
   { foreground: "blue", background: "grayLight", use: "text" },
   { foreground: "cyan", background: "navy", use: "text" },
   { foreground: "navy", background: "cyan", use: "text" },
+  { foreground: "error", background: "white", use: "text" },
+  { foreground: "error", background: "grayLight", use: "text" },
   { foreground: "slate", background: "grayLight", use: "largeTextOrUi" },
   { foreground: "blue", background: "navy", use: "largeTextOrUi" },
   { foreground: "slate", background: "navy", use: "largeTextOrUi" },

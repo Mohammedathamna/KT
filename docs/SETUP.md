@@ -118,12 +118,31 @@ pnpm contract:generate
 
 Commit both `apps/assessment-service/openapi.json` and `packages/assessment-contract/src/schema.ts`.
 
+## End-to-end and accessibility tests (Playwright)
+
+These run against the production build, in English and Arabic, on a desktop and a mobile viewport, and include the axe accessibility check. To use a browser you already have instead of downloading one, set `PLAYWRIGHT_CHANNEL`:
+
+```powershell
+cd apps/web
+pnpm build
+$env:PLAYWRIGHT_CHANNEL = "msedge"   # or "chrome"; leave unset after `pnpm exec playwright install chromium`
+pnpm test:e2e
+```
+
+The tests start the app on port 3100. If a test fails, the report is in `apps/web/playwright-report/` (open it with `pnpm exec playwright show-report`).
+
 # 6. Project Layout
 
 ```
 apps/web/                    Next.js app (TypeScript)
   prisma/schema.prisma       database schema (Prisma is the only owner, decision 0003)
-  src/app/                   routes (public site, admin, API)
+  messages/                  interface text: en.json and ar.json
+  e2e/                       Playwright end-to-end and accessibility tests
+  src/app/[locale]/          pages, under /en and /ar
+  src/app/api/               API routes (not localized)
+  src/components/            shared UI (ui/) and site layout (layout/)
+  src/i18n/                  locales, navigation helpers, message loading
+  src/proxy.ts               locale redirects
   src/modules/               business modules (see src/modules/README.md)
   src/lib/                   env validation, database, Redis, logging, health checks
   src/worker/                background worker (BullMQ)
@@ -142,6 +161,7 @@ infra/                       Dockerfiles and docker-compose
 |---|---|
 | "Invalid environment configuration" when starting | A variable is missing or too short. The message names it. Check the `.env` file of that app. |
 | `/api/health/ready` returns 503 | PostgreSQL or Redis is not running. Start them with docker compose (section 4). |
+| `/en/design-system` returns 404 | The preview page is disabled when `APP_ENV=production`. |
 | Port already in use | Another program uses 3000, 5432, 6379, 6380 or 8000. Stop it or change the port mapping in `infra/docker-compose.yml`. |
 | Prisma errors about a missing client | Run `pnpm --filter @keep-track/web db:generate`. |
 | `pnpm` not found | Run `corepack enable`. |
