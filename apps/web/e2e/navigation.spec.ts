@@ -56,8 +56,23 @@ test.describe("mobile menu", () => {
   test("has no horizontal overflow", async ({ page }) => {
     for (const path of ["/en", "/ar", "/en/design-system", "/ar/design-system"]) {
       await page.goto(path);
-      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-      expect(overflow, path).toBeLessThanOrEqual(0);
+      const { overflow, culprits } = await page.evaluate(() => {
+        const width = document.documentElement.clientWidth;
+        // Name the elements that stick out, so a failure says where to look.
+        const culprits = [...document.body.querySelectorAll("*")]
+          .filter((el) => {
+            const box = el.getBoundingClientRect();
+            return box.width > 0 && (box.right > width || box.left < 0);
+          })
+          .slice(0, 5)
+          .map((el) => {
+            const box = el.getBoundingClientRect();
+            const classes = typeof el.className === "string" ? el.className.slice(0, 80) : "";
+            return `<${el.tagName.toLowerCase()} class="${classes}"> left=${box.left} right=${box.right}`;
+          });
+        return { overflow: document.documentElement.scrollWidth - width, culprits };
+      });
+      expect(overflow, `${path} (viewport overflow); elements outside: ${culprits.join(" | ")}`).toBeLessThanOrEqual(0);
     }
   });
 });
