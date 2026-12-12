@@ -25,7 +25,11 @@ export async function Header() {
           </ul>
         </nav>
         <div className="flex items-center gap-2">
-          <LanguageSelector className="hidden lg:inline-flex" />
+          {/* Wrapped: cn() does not resolve conflicts, so "hidden" passed in would compete with the
+              selector's own "inline-flex". On small screens the selector is in the mobile menu. */}
+          <div className="hidden lg:block">
+            <LanguageSelector />
+          </div>
           <ButtonLink href={assessmentHref}>{t("getStarted")}</ButtonLink>
           <MobileMenu />
         </div>

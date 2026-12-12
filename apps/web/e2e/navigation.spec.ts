@@ -53,6 +53,11 @@ test.describe("mobile menu", () => {
     expect(Math.round(arBox?.x ?? -1)).toBe(0);
   });
 
+  test("the header bar leaves the language selector to the menu", async ({ page }) => {
+    await page.goto("/en");
+    await expect(page.locator("header").getByRole("link", { name: /Language/ })).toBeHidden();
+  });
+
   test("has no horizontal overflow", async ({ page }) => {
     for (const path of ["/en", "/ar", "/en/design-system", "/ar/design-system"]) {
       await page.goto(path);
