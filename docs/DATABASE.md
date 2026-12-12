@@ -208,6 +208,9 @@ InsightPost ─< InsightPostTranslation
 - **CaseStudy.clientPermissionAt** is required when kind is `CLIENT_PROJECT`.
 - **CaseStudy.measuredOutcomes** (json) can be filled only with a measurement date and source.
 - Status: DRAFT, PUBLISHED, ARCHIVED, with `publishedAt`.
+- Database CHECK constraints (in the migration, since Prisma does not model them): a `CLIENT_PROJECT` needs `clientPermissionAt`; `PUBLISHED` needs `publishedAt`.
+- Bodies are plain text; paragraphs are separated by a blank line. No HTML is stored or rendered.
+- Since M2: `CaseStudy` and `InsightPost` with their translation tables. `Service` and `ServiceTranslation` arrive with admin editing in M5; until then the service pages' copy lives in the message catalogs (decision 0010).
 
 ## 4.7 System
 
@@ -267,4 +270,4 @@ These periods must be confirmed against the privacy policy and the laws of each 
 - A restore is tested before launch and every quarter after.
 - Migrations are reviewed in pull requests and run in CI before deployment.
 - Destructive migrations (dropping columns or tables) are done in two releases: stop using the column, then remove it.
-- The seed script creates the first SUPER_ADMIN from environment variables and the four services in both languages. It never creates fake customers in production.
+- The seed script (`apps/web/prisma/seed.ts`, `pnpm db:seed`, idempotent) creates the three concept projects for Our Work in both languages (M2). The first SUPER_ADMIN from environment variables is added in M3, and the four services in M5. It never creates fake customers, articles or results.

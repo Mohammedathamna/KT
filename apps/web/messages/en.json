@@ -49,10 +49,6 @@
     "terms": "Terms of Service",
     "copyright": "© {year} Keep Track. All rights reserved."
   },
-  "home": {
-    "title": "Keep Track",
-    "status": "The public website is being built. This page is a placeholder."
-  },
   "notFound": {
     "title": "Page not found",
     "description": "The page you are looking for does not exist or has not been published yet.",
@@ -84,5 +80,494 @@
     "cardLink": "Learn more",
     "directionHeading": "Direction",
     "directionIntro": "Layouts use logical properties, so the same components mirror correctly in Arabic. Directional icons flip; other icons do not."
+  },
+  "cta": {
+    "analyze": "Analyze Your Website",
+    "exploreServices": "Explore Our Services",
+    "startAssessment": "Start Your Website Assessment",
+    "talk": "Talk to Keep Track",
+    "learnMore": "Learn more",
+    "learnMoreAbout": "Learn more about {name}",
+    "viewAllWork": "View all work"
+  },
+  "labels": {
+    "concept": "Concept project",
+    "internalDemo": "Internal demo",
+    "illustrative": "Illustrative example",
+    "draft": "Draft content for review"
+  },
+  "home": {
+    "meta": {
+      "title": "Keep Track: website modernization based on evidence",
+      "description": "Keep Track assesses what holds your website back, modernizes the experience and keeps improving it. Discover. Modernize. Optimize."
+    },
+    "hero": {
+      "eyebrow": "Digital modernization, redefined",
+      "title": "Your website deserves more than a redesign.",
+      "body": "We identify what's holding your digital presence back, modernize the experience, and help your business move forward."
+    },
+    "preview": {
+      "title": "Website assessment",
+      "site": "example-store.com",
+      "overall": "Overall",
+      "performance": "Performance",
+      "seo": "SEO",
+      "accessibility": "Accessibility",
+      "mobile": "Mobile experience",
+      "technical": "Technical quality",
+      "note": "Illustrative demo data. Not a real website or a real result."
+    },
+    "problem": {
+      "title": "Your website might be holding your business back.",
+      "intro": "Most websites don't fail all at once. They slow down, age and drift away from what customers expect, one small issue at a time.",
+      "items": {
+        "performance": {
+          "title": "Slow performance",
+          "body": "Every extra second of loading costs attention. Slow pages lose visitors before they see what you offer."
+        },
+        "mobile": {
+          "title": "Poor mobile experience",
+          "body": "Most visits happen on a phone. Small text, cramped buttons and broken layouts send customers elsewhere."
+        },
+        "design": {
+          "title": "Outdated design",
+          "body": "An old look makes a strong business seem out of date and makes your offer harder to trust."
+        },
+        "technical": {
+          "title": "Technical limitations",
+          "body": "Unmaintained platforms, plugins and code make every change slow, risky and expensive."
+        }
+      }
+    },
+    "approach": {
+      "title": "A smarter way to improve your website.",
+      "intro": "Three connected stages: understand first, change what matters, then keep improving.",
+      "steps": {
+        "discover": {
+          "title": "Discover",
+          "keywords": "Assess. Understand. Identify.",
+          "body": "We assess your website and identify the improvement opportunities that matter most to your business."
+        },
+        "modernize": {
+          "title": "Modernize",
+          "keywords": "Redesign. Rebuild. Improve.",
+          "body": "We improve the experience, design, architecture and technical quality, in the order that brings the most value."
+        },
+        "optimize": {
+          "title": "Optimize",
+          "keywords": "Monitor. Maintain. Evolve.",
+          "body": "We keep measuring and improving after launch, so your website stays fast, secure and current."
+        }
+      }
+    },
+    "services": {
+      "title": "Services built around your website's real needs.",
+      "intro": "Four services that work alone or together, from the first assessment to continuous improvement."
+    },
+    "solutions": {
+      "title": "Solutions for your kind of business.",
+      "intro": "We started with two kinds of business whose websites directly drive revenue."
+    },
+    "work": {
+      "title": "Selected work",
+      "intro": "Concept projects that show how we approach modernization. Each project is labeled: we never present a concept as client work.",
+      "empty": "Projects will appear here once they are published."
+    },
+    "why": {
+      "title": "Why Keep Track",
+      "statement": "We don't just change how your website looks. We improve how it works.",
+      "items": {
+        "assessment": {
+          "title": "Assessment before implementation",
+          "body": "We measure first, so every recommendation starts from your website's actual state, not from assumptions."
+        },
+        "evidence": {
+          "title": "Evidence-based recommendations",
+          "body": "Each recommendation is tied to what we found and why it matters, so you can see the reasoning."
+        },
+        "design": {
+          "title": "Design meets engineering",
+          "body": "Visual design and technical quality are planned together, by one team, from the start."
+        },
+        "continuous": {
+          "title": "Built for continuous improvement",
+          "body": "Launch is a milestone, not the end. We keep measuring and improving afterwards."
+        }
+      }
+    },
+    "faq": {
+      "title": "Frequently asked questions",
+      "items": {
+        "modernization": {
+          "question": "What is website modernization?",
+          "answer": "Improving an existing website so it meets today's expectations: faster loading, a better mobile experience, a clearer design and a maintainable technical base. Sometimes that means targeted improvements; sometimes a rebuild. The assessment tells us which."
+        },
+        "difference": {
+          "question": "How is Keep Track different from a traditional web design agency?",
+          "answer": "We start with an assessment of your current website and base our recommendations on what we measure. Design and engineering are planned together, and we keep improving the website after launch instead of handing it over and leaving."
+        },
+        "existing": {
+          "question": "Can you modernize an existing website?",
+          "answer": "Yes. Most of our work starts from an existing website. We keep what works, fix what holds your business back, and rebuild only where it is worth it."
+        },
+        "duration": {
+          "question": "How long does a project take?",
+          "answer": "It depends on the size of the website and the scope of the work. After the assessment and a conversation about your goals, the proposal includes a timeline with clear milestones."
+        },
+        "maintenance": {
+          "question": "Does Keep Track provide maintenance?",
+          "answer": "Yes. Continuous Optimization covers monitoring, maintenance and regular improvements after launch."
+        },
+        "assessment": {
+          "question": "What does a website assessment include?",
+          "answer": "It looks at performance, SEO, accessibility, mobile experience and technical quality, and explains what it found and what it could not check. It does not include intrusive security testing."
+        },
+        "countries": {
+          "question": "Which countries does Keep Track serve?",
+          "answer": "We work remotely, in English and Arabic. Tell us where your business is based and we will confirm how we can work together."
+        }
+      }
+    },
+    "finalCta": {
+      "title": "Ready to move your website forward?",
+      "body": "Start with understanding what your website needs."
+    }
+  },
+  "serviceContent": {
+    "websiteAssessment": {
+      "summary": "Understand where your website stands, with clear findings and priorities.",
+      "deliverables": {
+        "one": "Assessment of performance, SEO, accessibility and mobile experience",
+        "two": "Technical quality review",
+        "three": "Prioritized recommendations"
+      },
+      "intro": "Before changing anything, we find out what is really holding your website back. The assessment measures your website's current state and turns the findings into priorities you can act on.",
+      "includes": {
+        "measure": {
+          "title": "Measured, not guessed",
+          "body": "Performance, SEO, accessibility, mobile experience and technical quality, checked against recognized standards."
+        },
+        "explain": {
+          "title": "Findings you can understand",
+          "body": "Each finding explains what we saw, why it matters for your business and what to do about it."
+        },
+        "prioritize": {
+          "title": "Clear priorities",
+          "body": "Recommendations are ordered by impact and effort, so you know where to start."
+        },
+        "limits": {
+          "title": "Honest about limits",
+          "body": "Every assessment states what it could not check. We never run intrusive security tests without explicit permission."
+        }
+      },
+      "audience": "For businesses that want to know where their website stands before deciding what to change, and for teams that need clear priorities for their next steps."
+    },
+    "websiteModernization": {
+      "summary": "Redesign and rebuild your website on a modern, fast foundation.",
+      "deliverables": {
+        "one": "User experience and interface redesign",
+        "two": "Rebuild on a modern technical foundation",
+        "three": "Bilingual, mobile-first implementation"
+      },
+      "intro": "We modernize the experience, the design and the technology of your website together, so it looks current and works well for your customers and your team.",
+      "includes": {
+        "experience": {
+          "title": "Experience first",
+          "body": "Clear journeys, readable content and calls to action that match what your visitors came to do."
+        },
+        "design": {
+          "title": "A design system, not just pages",
+          "body": "Reusable components and design tokens keep every page consistent and make future changes faster."
+        },
+        "build": {
+          "title": "Modern engineering",
+          "body": "A fast, secure and maintainable technical base, built to current web standards."
+        },
+        "bilingual": {
+          "title": "Arabic and English, done properly",
+          "body": "Correct right-to-left and left-to-right layouts and localized content, not a literal translation."
+        }
+      },
+      "audience": "For businesses whose website looks outdated, loads slowly or no longer reflects what they offer."
+    },
+    "technicalExcellence": {
+      "summary": "Make your website faster, more stable and easier to maintain.",
+      "deliverables": {
+        "one": "Performance optimization",
+        "two": "Accessibility and SEO foundations",
+        "three": "Security headers and code quality"
+      },
+      "intro": "Some websites don't need a new design: they need solid engineering. We fix the technical issues that slow your website down, put it at risk or make it hard to change.",
+      "includes": {
+        "performance": {
+          "title": "Performance",
+          "body": "Faster loading and smoother interaction, especially on mobile networks."
+        },
+        "accessibility": {
+          "title": "Accessibility",
+          "body": "A website that more people can use, following WCAG guidelines."
+        },
+        "seo": {
+          "title": "Technical SEO",
+          "body": "Correct metadata, structure, language versions and sitemaps, so search engines understand your website."
+        },
+        "quality": {
+          "title": "Security and code quality",
+          "body": "Up-to-date dependencies, security headers and maintainable code."
+        }
+      },
+      "audience": "For businesses whose website is visually fine but slow, fragile or difficult to maintain."
+    },
+    "continuousOptimization": {
+      "summary": "Keep improving after launch with monitoring and regular updates.",
+      "deliverables": {
+        "one": "Regular monitoring and reassessment",
+        "two": "Maintenance and updates",
+        "three": "Ongoing improvements based on data"
+      },
+      "intro": "A website is never finished. We keep measuring, maintaining and improving it, so it stays fast, secure and effective as your business grows.",
+      "includes": {
+        "monitor": {
+          "title": "Monitoring",
+          "body": "Regular checks of performance and availability, so issues are found early."
+        },
+        "maintain": {
+          "title": "Maintenance",
+          "body": "Updates to the platform and dependencies, applied safely."
+        },
+        "improve": {
+          "title": "Improvement cycles",
+          "body": "Small, regular improvements chosen from what the data shows."
+        },
+        "report": {
+          "title": "Clear reporting",
+          "body": "You see what changed, why, and what comes next."
+        }
+      },
+      "audience": "For businesses that want their website to keep getting better after launch, without managing it themselves."
+    }
+  },
+  "servicesPage": {
+    "meta": {
+      "title": "Services",
+      "description": "Website assessment, modernization, technical excellence and continuous optimization: four services from the first assessment to continuous improvement."
+    },
+    "eyebrow": "Services",
+    "title": "From the first assessment to continuous improvement.",
+    "intro": "Four services that work alone or together. Most projects start with an assessment, so every next step is based on evidence.",
+    "processTitle": "How we work",
+    "processIntro": "Every project follows the same clear steps.",
+    "process": {
+      "discovery": {
+        "title": "Initial discovery",
+        "body": "We learn about your business, your customers and your goals."
+      },
+      "assessment": {
+        "title": "Website assessment",
+        "body": "We measure your website's current state and identify priorities."
+      },
+      "proposal": {
+        "title": "Proposal and scope",
+        "body": "You receive a clear scope, timeline and price."
+      },
+      "modernization": {
+        "title": "Modernization",
+        "body": "We design and build in milestones you can review."
+      },
+      "quality": {
+        "title": "Quality assurance",
+        "body": "We test performance, accessibility, languages and devices before launch."
+      },
+      "launch": {
+        "title": "Launch and continuous optimization",
+        "body": "We launch carefully and keep improving afterwards."
+      }
+    }
+  },
+  "serviceDetail": {
+    "includesTitle": "What it includes",
+    "audienceTitle": "Who it is for",
+    "otherServices": "Other services"
+  },
+  "solutionContent": {
+    "ecommerce": {
+      "summary": "Faster storefronts, easier product discovery and a smoother checkout.",
+      "intro": "In an online store, every slow page and every confusing step costs sales. We modernize storefronts so customers find products faster and complete their purchase with less friction, especially on mobile.",
+      "focus": {
+        "storefront": "Storefront modernization",
+        "discovery": "Product discovery",
+        "checkout": "Checkout usability",
+        "performance": "Performance",
+        "mobile": "Mobile shopping experience"
+      },
+      "audience": "For online stores whose website has grown slow or hard to use, or whose platform no longer keeps up with the business."
+    },
+    "serviceBusinesses": {
+      "summary": "Clear service presentation and websites that turn visits into enquiries.",
+      "intro": "For a service business, the website is often the first conversation with a customer. We make it clear what you offer, who it is for and how to get in touch.",
+      "focus": {
+        "corporate": "Corporate website modernization",
+        "presentation": "Service presentation",
+        "leads": "Lead-generation journeys",
+        "mobile": "Mobile usability",
+        "maintenance": "Technical maintenance"
+      },
+      "audience": "For clinics, consultancies, agencies and other service companies whose website no longer represents them well."
+    }
+  },
+  "solutionsPage": {
+    "meta": {
+      "title": "Solutions",
+      "description": "Website modernization for e-commerce and service businesses."
+    },
+    "eyebrow": "Solutions",
+    "title": "Modernization shaped by how your business works.",
+    "intro": "Different businesses need different things from their website. We focus on two kinds of business where the website directly drives revenue."
+  },
+  "solutionDetail": {
+    "focusTitle": "What we focus on",
+    "audienceTitle": "Who it is for",
+    "servicesTitle": "Services that help"
+  },
+  "about": {
+    "meta": {
+      "title": "About",
+      "description": "Keep Track is a digital modernization company that combines evidence-based assessment, design and engineering."
+    },
+    "eyebrow": "About Keep Track",
+    "title": "We help businesses move their websites forward.",
+    "intro": "Keep Track is a digital modernization company. We combine assessment, design and engineering to improve websites based on evidence, and we keep improving them after launch.",
+    "missionTitle": "What we believe",
+    "mission": "A website should work as hard as the business behind it. Too many businesses are held back by websites that are slow, outdated or hard to change, and too many redesigns change the look without fixing the problems. We start by understanding what is really wrong, then fix what matters.",
+    "principlesTitle": "How we work with you",
+    "principles": {
+      "evidence": {
+        "title": "Evidence first",
+        "body": "We measure before we recommend, and we show you the reasoning."
+      },
+      "honest": {
+        "title": "Honest about results",
+        "body": "We never invent results, clients or testimonials, and we label concept work clearly."
+      },
+      "bilingual": {
+        "title": "Built for Arabic and English",
+        "body": "Both languages are first-class, with correct right-to-left and left-to-right layouts."
+      },
+      "longTerm": {
+        "title": "In it for the long term",
+        "body": "We stay after launch to keep your website fast, secure and current."
+      }
+    },
+    "platformTitle": "Powered by our own platform",
+    "platform": "Keep Track is building its own platform for website assessment and project delivery. We will describe each capability here once it is available and tested."
+  },
+  "contact": {
+    "meta": {
+      "title": "Contact",
+      "description": "Talk to Keep Track about your website."
+    },
+    "eyebrow": "Contact",
+    "title": "Let's talk about your website.",
+    "intro": "Tell us about your business and what you want your website to achieve. The best place to start is a website assessment.",
+    "assessmentTitle": "Start with an assessment",
+    "assessmentBody": "Share your website address and we will show you what is holding it back.",
+    "formTitle": "Send us a message",
+    "formSoon": "Our contact form is being prepared and will be available here soon."
+  },
+  "work": {
+    "meta": {
+      "title": "Our Work",
+      "description": "Projects that show how Keep Track approaches website modernization. Concept projects are clearly labeled."
+    },
+    "eyebrow": "Our Work",
+    "title": "How we approach modernization.",
+    "intro": "Every project is labeled. A concept project shows our approach and is not work for a real client; it shows no results because nothing was measured.",
+    "empty": "No projects are published yet.",
+    "challenge": "The challenge",
+    "solution": "Our approach",
+    "details": "About this project",
+    "outcomes": "Measured outcomes",
+    "outcomeSource": "Measured on {date}. Source: {source}",
+    "conceptNotice": "This is a concept project. It shows how we would approach this kind of work. It is not work for a real client.",
+    "internalDemoNotice": "This is an internal demonstration built by Keep Track. It is not work for a client.",
+    "back": "All projects"
+  },
+  "insights": {
+    "meta": {
+      "title": "Insights",
+      "description": "Articles from Keep Track about website performance, modernization and digital experience."
+    },
+    "eyebrow": "Insights",
+    "title": "Insights",
+    "intro": "Practical articles about website performance, modernization and digital experience.",
+    "empty": "No articles are published yet. Please check back soon.",
+    "published": "Published {date}",
+    "back": "All articles"
+  },
+  "legal": {
+    "draftNotice": "Draft for review. This document will be reviewed by a legal advisor before the website launches.",
+    "lastUpdated": "Last updated: {date}",
+    "privacy": {
+      "meta": {
+        "title": "Privacy Policy",
+        "description": "How Keep Track handles personal data on this website."
+      },
+      "title": "Privacy Policy",
+      "sections": {
+        "who": {
+          "title": "Who we are",
+          "body": "This website is operated by Keep Track, a digital modernization company. This policy explains what personal data the website handles and why."
+        },
+        "collect": {
+          "title": "What we collect",
+          "body": "When you send us a form, such as an assessment request or a message, we collect the information you enter: for example your name, business email, website address and message. We use it only to respond to you and to provide the service you requested."
+        },
+        "cookies": {
+          "title": "Cookies",
+          "body": "The website sets one cookie that remembers the language you chose. It is needed for the website to work as you expect. We do not use advertising cookies. If we add analytics, we will use a privacy-friendly service and ask for your consent where the law requires it."
+        },
+        "assessments": {
+          "title": "Website assessments",
+          "body": "When you ask us to assess a website, we analyze only publicly available pages of that website. We do not run intrusive security tests without explicit permission."
+        },
+        "sharing": {
+          "title": "Sharing and storage",
+          "body": "We do not sell personal data. We share it only with service providers that help us run the website and our services, under appropriate agreements, and we keep it only as long as needed."
+        },
+        "rights": {
+          "title": "Your rights",
+          "body": "You can ask to access, correct or delete your personal data. Contact details for these requests will be published here before launch."
+        }
+      }
+    },
+    "terms": {
+      "meta": {
+        "title": "Terms of Service",
+        "description": "Terms for using the Keep Track website."
+      },
+      "title": "Terms of Service",
+      "sections": {
+        "use": {
+          "title": "Using this website",
+          "body": "By using this website you agree to these terms. The website provides information about Keep Track and its services."
+        },
+        "content": {
+          "title": "Content",
+          "body": "We work to keep the content accurate and current, but it is provided for general information. Concept projects are labeled and do not represent work for real clients."
+        },
+        "assessments": {
+          "title": "Website assessments",
+          "body": "Assessment results describe a website at one point in time, based on what could be checked. They are not a certificate or a guarantee of performance, rankings or revenue. You may request an assessment only for a website you own or are authorized to represent."
+        },
+        "ip": {
+          "title": "Intellectual property",
+          "body": "The Keep Track name, logo, design and content of this website belong to Keep Track unless stated otherwise."
+        },
+        "changes": {
+          "title": "Changes",
+          "body": "We may update these terms. The date at the top shows the latest version."
+        }
+      }
+    }
   }
 }

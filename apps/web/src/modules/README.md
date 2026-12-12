@@ -18,4 +18,4 @@ Rules (enforced by ESLint where possible):
 - UI never imports `@/lib/db` or the Prisma client.
 - Every write validates input with Zod and checks a policy on the server.
 
-Planned modules and their milestones: identity (M3), crm (M3), assessments (M4), reports (M5), content (M5), projects (M6), notifications (M3), audit (M3), portal (Phase 3), billing (Phase 4).
+Planned modules and their milestones: identity (M3), crm (M3), assessments (M4), reports (M5), content (read-only public pages in M2, management in M5), projects (M6), notifications (M3), audit (M3), portal (Phase 3), billing (Phase 4).

@@ -25,6 +25,7 @@ Write a record for decisions about architecture, data ownership, security, langu
 | [0007](0007-brand-colors.md) | Brand colors from the identity board | Accepted | 2026-12-06 |
 | [0008](0008-sitemap-and-services.md) | Unified sitemap and four services | Accepted | 2026-12-06 |
 | [0009](0009-bilingual-shell-and-ui-foundation.md) | Bilingual shell and UI foundation choices | Accepted | 2026-12-10 |
+| [0010](0010-public-website-content-seo-and-csp.md) | Public website: content sources, SEO and Content-Security-Policy | Proposed | 2026-12-12 |
 
 ## Template
 

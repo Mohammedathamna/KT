@@ -21,6 +21,15 @@ export const serverEnvSchema = z.object({
   APP_ENV: z.enum(["local", "staging", "production"]).default("local"),
   LOG_LEVEL: z.enum(["fatal", "error", "warn", "info", "debug", "trace"]).default("info"),
 
+  /**
+   * Public address of the website, without a trailing slash. Used for canonical URLs,
+   * hreflang links, sitemap.xml and structured data. Must be https outside local.
+   */
+  SITE_URL: z
+    .url()
+    .default("http://localhost:3000")
+    .transform((value) => value.replace(/\/+$/, "")),
+
   DATABASE_URL: z.url().refine((value) => value.startsWith("postgresql://") || value.startsWith("postgres://"), {
     message: "DATABASE_URL must be a PostgreSQL connection string",
   }),
@@ -56,6 +65,9 @@ export function parseServerEnv(source: Record<string, string | undefined>): Serv
   }
 
   const env = result.data;
+  if (env.APP_ENV !== "local" && !env.SITE_URL.startsWith("https://")) {
+    throw new EnvValidationError(["SITE_URL: must be an https:// address outside local"]);
+  }
   if (env.APP_ENV !== "local" && env.ASSESSMENT_SERVICE_TOKEN === env.ASSESSMENT_CALLBACK_SECRET) {
     throw new EnvValidationError([
       "ASSESSMENT_CALLBACK_SECRET: must differ from ASSESSMENT_SERVICE_TOKEN (one secret per direction)",

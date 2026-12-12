@@ -18,6 +18,7 @@
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",
     "db:validate": "prisma validate",
+    "db:seed": "prisma db seed",
     "test:e2e": "playwright test"
   },
   "dependencies": {

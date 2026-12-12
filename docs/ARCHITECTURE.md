@@ -254,11 +254,19 @@ Two independent levels:
 - Library: next-intl.
 - Routes: `/en/...` and `/ar/...`. **English is the primary (default) language.** The root `/` redirects to `/ar` only when the browser asks for Arabic first; in every other case it redirects to `/en`. A visitor's manual language choice is remembered in a cookie and takes precedence.
 - `<html lang dir>` is set per locale. Layouts use CSS logical properties (`ms-`, `me-`, `ps-`, `pe-` in Tailwind) so RTL works without separate styles.
-- Content in the database (services, case studies, insights) is stored per locale (see DATABASE.md).
+- Content in the database (case studies and insights since M2; services with the admin in M5) is stored per locale (see DATABASE.md). The copy of fixed pages (homepage, services, solutions, About, Contact, legal) lives in the message catalogs (decision 0010).
 - Fonts: Inter (English), IBM Plex Sans Arabic (Arabic), loaded through next/font.
 - Assessment reports are generated in the language the visitor selected.
-- Code: `apps/web/src/i18n/` (routing, navigation helpers, message loading), `apps/web/src/proxy.ts` (locale redirects; Next.js 16 calls middleware "proxy"; API routes are excluded), `apps/web/messages/en.json` and `ar.json` (a unit test keeps their keys and placeholders identical). Pages live under `app/[locale]/`.
+- Code: `apps/web/src/i18n/` (routing, navigation helpers, message loading), `apps/web/src/proxy.ts` (Content-Security-Policy nonce and locale redirects; Next.js 16 calls middleware "proxy"; API routes and files are excluded), `apps/web/messages/en.json` and `ar.json` (a unit test keeps their keys and placeholders identical). Pages live under `app/[locale]/`.
 - Use the `Link`, `redirect` and `usePathname` from `@/i18n/navigation`, never `next/link` directly, so the locale is kept.
+
+## 9.1 SEO (milestone M2, decision 0010)
+
+- `SITE_URL` (https outside local) is the base of canonical URLs, hreflang alternates (`en`, `ar`, `x-default` → English), Open Graph URLs, `sitemap.xml` and JSON-LD. Helpers: `apps/web/src/lib/seo.ts` and `lib/structured-data.ts`.
+- Only `APP_ENV=production` is indexed. Local and staging send `noindex` and a `robots.txt` that disallows everything.
+- `sitemap.xml` lists the fixed pages and every published case study and insight in both languages.
+- Structured data states only true facts: Organization, WebSite, Service and Article. No address, phone or ratings until real ones exist.
+- Every page is rendered per request: the CSP nonce can only be added at request time, and one build serves every environment.
 
 # 10. Design System
 
@@ -279,6 +287,7 @@ Two independent levels:
 - Fonts are self-hosted with `next/font/local` (decision 0009).
 - Logo: KT monogram SVG (`docs/brand/kt-monogram*.svg`, copied to `apps/web/public/brand/`; app icon `apps/web/src/app/icon.svg`) beside the "Keep Track" wordmark in live text. A unit test keeps the shapes identical everywhere.
 - Preview of all components in both languages: `/en/design-system` and `/ar/design-system` (not available in production).
+- Page building blocks (M2): `apps/web/src/components/marketing/` (Section, SectionHeading, PageHero, ServiceCard, SolutionCard, CheckList, CtaBand), `components/home/` (homepage sections), `components/legal/` and `components/seo/` (JSON-LD). Secondary text uses slate on white only and navy on soft gray (approved contrast pairs).
 
 # 11. Technology Summary
 
@@ -319,7 +328,7 @@ Every pull request runs:
 - Web: `tsc --noEmit`, ESLint, Vitest unit tests, Prisma schema validation.
 - Assessment service: ruff, mypy (strict), pytest, including the SSRF test suite.
 - Contract check: the TypeScript types in `packages/assessment-contract` match the service's current OpenAPI schema.
-- Playwright tests in both languages, on a desktop and a mobile viewport: locale routing, keyboard navigation, the mobile menu, and an axe accessibility check that fails on serious or critical WCAG 2.2 A/AA issues (since M1). Critical flows (assessment request, admin sign-in) are added with their milestones.
+- Playwright tests in both languages, on a desktop and a mobile viewport: locale routing, keyboard navigation, the mobile menu, and an axe accessibility check on every page template that fails on serious or critical WCAG 2.2 A/AA issues (since M1). Since M2 also SEO (canonical, hreflang, sitemap, robots), the Content-Security-Policy and content labeling, against a seeded database. Critical flows (assessment request, admin sign-in) are added with their milestones.
 
 # 14. Open Decisions
 

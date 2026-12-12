@@ -67,6 +67,7 @@ services:
     environment: &web-env
       APP_ENV: local
       NODE_ENV: production
+      SITE_URL: http://localhost:3000
       LOG_LEVEL: ${LOG_LEVEL:-info}
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       REDIS_URL: redis://redis:6379/0

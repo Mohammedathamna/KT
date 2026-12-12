@@ -6,8 +6,8 @@ import createNextIntlPlugin from "next-intl/plugin";
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
 /**
- * Security headers (docs/SECURITY.md section 10). The Content-Security-Policy with
- * nonces is added with the public website in milestone M2, when scripts and fonts are known.
+ * Security headers (docs/SECURITY.md section 10). The Content-Security-Policy needs a fresh
+ * nonce per request, so it is set in src/proxy.ts instead (decision 0010).
  */
 const securityHeaders = [
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },

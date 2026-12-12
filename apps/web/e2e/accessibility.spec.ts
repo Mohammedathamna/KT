@@ -2,10 +2,25 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
 /**
- * Automated accessibility check (milestone M1 exit criterion).
- * Fails on "serious" and "critical" violations of WCAG 2.2 A/AA rules.
+ * Automated accessibility check (milestones M1 and M2). One page of every template, in both
+ * languages. Fails on "serious" and "critical" violations of WCAG 2.2 A/AA rules.
  */
-const pages = ["/en", "/ar", "/en/design-system", "/ar/design-system", "/en/does-not-exist", "/ar/does-not-exist"];
+const templates = [
+  "",
+  "/services",
+  "/services/website-assessment",
+  "/solutions",
+  "/solutions/ecommerce",
+  "/work",
+  "/work/ecommerce-modernization",
+  "/about",
+  "/insights",
+  "/contact",
+  "/privacy",
+  "/design-system",
+  "/does-not-exist",
+];
+const pages = templates.flatMap((path) => [`/en${path}`, `/ar${path}`]);
 
 for (const path of pages) {
   test(`no serious accessibility issues on ${path}`, async ({ page }) => {

@@ -137,6 +137,7 @@ Anything beyond this list requires written authorization from the website owner,
 - Input validation with Zod on every server entry point; output escaped by React (no `dangerouslySetInnerHTML` except for sanitized content from the CMS).
 - CSRF: Next.js server actions with origin checks; `SameSite` cookies.
 - Security headers: Content-Security-Policy (with nonces), Strict-Transport-Security, X-Content-Type-Options, Referrer-Policy, Permissions-Policy, frame-ancestors 'none'.
+- Content-Security-Policy (since M2, decision 0010): a fresh nonce per request in `apps/web/src/proxy.ts`; `script-src 'self' 'nonce-…' 'strict-dynamic'` (no `'unsafe-inline'`, no `'unsafe-eval'` in production), `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, `frame-ancestors 'none'`, `upgrade-insecure-requests` outside local. Styles allow `'unsafe-inline'` because UI libraries set inline styles. JSON-LD is the only `dangerouslySetInnerHTML`: its JSON escapes `<`, so it cannot close the script element.
 - File uploads (deliverables, images): type and size checks, stored in object storage with private access and signed URLs, never served from the app domain as HTML.
 - Dependencies: Dependabot (npm and pip), lockfiles committed, CI fails on known critical vulnerabilities.
 

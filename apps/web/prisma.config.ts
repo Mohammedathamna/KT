@@ -9,6 +9,8 @@ export default defineConfig({
   schema: "prisma/schema.prisma",
   migrations: {
     path: "prisma/migrations",
+    // `pnpm db:seed` (idempotent; see prisma/seed.ts).
+    seed: "tsx prisma/seed.ts",
   },
   ...(databaseUrl ? { datasource: { url: databaseUrl } } : {}),
 });

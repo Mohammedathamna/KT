@@ -22,6 +22,19 @@ describe("parseServerEnv", () => {
     expect(parseServerEnv({ ...valid, SENTRY_DSN: "" }).SENTRY_DSN).toBeUndefined();
   });
 
+  it("defaults SITE_URL to the local address and removes a trailing slash", () => {
+    expect(parseServerEnv(valid).SITE_URL).toBe("http://localhost:3000");
+    expect(parseServerEnv({ ...valid, SITE_URL: "https://keeptrack.example/" }).SITE_URL).toBe("https://keeptrack.example");
+  });
+
+  it("requires an https SITE_URL outside local", () => {
+    const staging = { ...valid, APP_ENV: "staging", ASSESSMENT_CALLBACK_SECRET: "d".repeat(32) };
+    expect(() => parseServerEnv(staging)).toThrow(/SITE_URL/);
+    expect(parseServerEnv({ ...staging, SITE_URL: "https://staging.keeptrack.example" }).SITE_URL).toBe(
+      "https://staging.keeptrack.example",
+    );
+  });
+
   it("rejects a missing DATABASE_URL", () => {
     expect(() => parseServerEnv({ ...valid, DATABASE_URL: undefined })).toThrow(EnvValidationError);
   });
@@ -37,7 +50,13 @@ describe("parseServerEnv", () => {
   it("requires different secrets per direction outside local", () => {
     const same = "c".repeat(40);
     expect(() =>
-      parseServerEnv({ ...valid, APP_ENV: "staging", ASSESSMENT_SERVICE_TOKEN: same, ASSESSMENT_CALLBACK_SECRET: same }),
+      parseServerEnv({
+        ...valid,
+        APP_ENV: "staging",
+        SITE_URL: "https://staging.keeptrack.example",
+        ASSESSMENT_SERVICE_TOKEN: same,
+        ASSESSMENT_CALLBACK_SECRET: same,
+      }),
     ).toThrow(/must differ/);
   });
 

@@ -1,6 +1,6 @@
 // Keep Track application schema.
 // Prisma is the only owner of this schema (decision 0003). See docs/DATABASE.md.
-// Milestone M0 contains identity and audit tables only; other modules add theirs later.
+// M0: identity and audit tables. M2: content tables. Other modules add theirs later.
 
 generator client {
   provider     = "prisma-client"
@@ -168,4 +168,97 @@ model AuditLog {
   @@index([targetType, targetId])
   @@index([actorId, createdAt])
   @@index([createdAt])
+}
+
+// ---------------------------------------------------------------------------
+// Content (docs/DATABASE.md section 4.6). Platform data owned by Keep Track.
+// Milestone M2 reads it on the public website (seeded); the admin manages it in M5.
+// Services are not stored yet: their pages are fixed by decision 0008 and their copy is
+// reviewed with the code (decision 0010). The Service tables arrive with admin editing.
+// ---------------------------------------------------------------------------
+
+enum ContentStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+/// The website labels every kind except CLIENT_PROJECT (no invented clients).
+enum CaseStudyKind {
+  CLIENT_PROJECT
+  CONCEPT
+  INTERNAL_DEMO
+}
+
+/// Our Work. Database checks: a CLIENT_PROJECT needs clientPermissionAt; PUBLISHED needs publishedAt.
+model CaseStudy {
+  id                 String        @id @default(uuid(7)) @db.Uuid
+  kind               CaseStudyKind
+  status             ContentStatus @default(DRAFT)
+  publishedAt        DateTime?
+  /// When the client allowed publication. Required for CLIENT_PROJECT.
+  clientPermissionAt DateTime?
+  /// Measured results only, each with a measurement date and a source (validated in the content module).
+  measuredOutcomes   Json?
+  /// Lower comes first.
+  sortOrder          Int           @default(0)
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+
+  translations CaseStudyTranslation[]
+
+  @@index([status, publishedAt])
+}
+
+model CaseStudyTranslation {
+  id             String  @id @default(uuid(7)) @db.Uuid
+  caseStudyId    String  @db.Uuid
+  locale         Locale
+  slug           String
+  title          String
+  /// Shown as the project type, for example "E-commerce modernization".
+  projectType    String
+  summary        String
+  challenge      String
+  solution       String
+  /// Plain text; paragraphs separated by a blank line.
+  body           String?
+  seoTitle       String?
+  seoDescription String?
+
+  caseStudy CaseStudy @relation(fields: [caseStudyId], references: [id], onDelete: Cascade)
+
+  @@unique([locale, slug])
+  @@unique([caseStudyId, locale])
+}
+
+/// Insights (articles). Database check: PUBLISHED needs publishedAt.
+model InsightPost {
+  id          String        @id @default(uuid(7)) @db.Uuid
+  status      ContentStatus @default(DRAFT)
+  publishedAt DateTime?
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  translations InsightPostTranslation[]
+
+  @@index([status, publishedAt])
+}
+
+model InsightPostTranslation {
+  id             String  @id @default(uuid(7)) @db.Uuid
+  postId         String  @db.Uuid
+  locale         Locale
+  slug           String
+  title          String
+  summary        String
+  /// Plain text; paragraphs separated by a blank line.
+  body           String
+  seoTitle       String?
+  seoDescription String?
+
+  post InsightPost @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@unique([locale, slug])
+  @@unique([postId, locale])
 }

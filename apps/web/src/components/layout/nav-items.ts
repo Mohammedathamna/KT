@@ -24,10 +24,43 @@ export const solutionLinks = [
   { key: "serviceBusinesses", href: "/solutions/service-businesses" },
 ] as const;
 
+/** Legal pages (UX specification section 4). No cookie policy: the website sets no non-essential cookies. */
+export const legalLinks = [
+  { key: "privacy", href: "/privacy" },
+  { key: "terms", href: "/terms" },
+] as const;
+
+/**
+ * Fixed public pages, the same in every language (sitemap.xml). Case studies and insights
+ * come from the content module. /assessment joins in milestone M4.
+ */
+export const staticPublicPaths: readonly string[] = [
+  "/",
+  "/services",
+  ...serviceLinks.map((link) => link.href),
+  "/solutions",
+  ...solutionLinks.map((link) => link.href),
+  "/work",
+  "/about",
+  "/insights",
+  "/contact",
+  ...legalLinks.map((link) => link.href),
+];
+
 /** Primary conversion: the website assessment request. */
 export const assessmentHref = "/assessment";
 
 /** True when `pathname` is `href` or a page below it. */
 export function isActivePath(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
+}
+
+/** The service whose page is /services/<slug>, if any. */
+export function findServiceBySlug(slug: string) {
+  return serviceLinks.find((link) => link.href === `/services/${slug}`);
+}
+
+/** The solution whose page is /solutions/<slug>, if any. */
+export function findSolutionBySlug(slug: string) {
+  return solutionLinks.find((link) => link.href === `/solutions/${slug}`);
 }

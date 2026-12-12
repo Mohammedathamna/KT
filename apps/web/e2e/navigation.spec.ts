@@ -59,7 +59,18 @@ test.describe("mobile menu", () => {
   });
 
   test("has no horizontal overflow", async ({ page }) => {
-    for (const path of ["/en", "/ar", "/en/design-system", "/ar/design-system"]) {
+    for (const path of [
+      "/en",
+      "/ar",
+      "/en/services/website-modernization",
+      "/ar/services/website-modernization",
+      "/ar/solutions/service-businesses",
+      "/ar/work/corporate-website-redesign",
+      "/ar/about",
+      "/ar/privacy",
+      "/en/design-system",
+      "/ar/design-system",
+    ]) {
       await page.goto(path);
       const { overflow, culprits } = await page.evaluate(() => {
         const width = document.documentElement.clientWidth;

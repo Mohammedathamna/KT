@@ -86,6 +86,8 @@ Use these terms the same way in code, UI text, reports and documents. The Arabic
 | Deliverable | مُخرَج | A file or link handed to the customer. |
 | Case study / Our Work | أعمالنا | A project shown on the website. Always labeled as client project, concept or internal demo. |
 | Concept project | مشروع تجريبي | Work created to show capability, not for a real client. |
+| Internal demo | عرض داخلي | A demonstration built by Keep Track for itself, not for a client. Labeled on the website. |
+| Insights | رؤى | The articles section of the public website (`/insights`). |
 
 ## Services (official names)
 

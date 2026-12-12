@@ -1,8 +1,12 @@
+import "dotenv/config";
 import { defineConfig, devices } from "@playwright/test";
 
 /**
  * End-to-end and accessibility tests (milestone M1 exit criterion: axe shows no serious issues).
  * Runs against the production build (`pnpm build` first).
+ *
+ * Pages under /work read the database: run migrations and `pnpm db:seed` first. Locally,
+ * apps/web/.env is loaded (DATABASE_URL); CI sets the variables itself.
  *
  * Browser: CI installs Playwright's Chromium. Locally, set PLAYWRIGHT_CHANNEL to use a browser
  * that is already installed instead of downloading one, e.g. "msedge" or "chrome".
@@ -31,8 +35,8 @@ export default defineConfig({
     url: `http://127.0.0.1:${port}/api/health`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
-    // The pages under test never touch the database or Redis; these values only satisfy
-    // startup validation. Real values from the environment take precedence.
+    // Real values from the environment (or apps/web/.env) take precedence. The fallbacks only
+    // satisfy startup validation; content pages need a real, seeded database.
     env: {
       APP_ENV: process.env.APP_ENV ?? "local",
       DATABASE_URL: process.env.DATABASE_URL ?? "postgresql://e2e:e2e@127.0.0.1:5432/e2e",

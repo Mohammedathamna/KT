@@ -1,22 +1,55 @@
+import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { Container } from "@/components/ui";
+import {
+  ApproachSection,
+  FaqSection,
+  Hero,
+  ProblemSection,
+  ServicesSection,
+  SolutionsSection,
+  WhySection,
+  WorkSection,
+} from "@/components/home";
+import { CtaBand } from "@/components/marketing";
+import { JsonLd } from "@/components/seo";
 import { resolveRouteLocale } from "@/i18n/locale";
+import { toLocale } from "@/i18n/routing";
+import { pageMetadata, samePathEverywhere } from "@/lib/seo";
+import { organizationData, websiteData } from "@/lib/structured-data";
 
-// Placeholder until the homepage is built in milestone M2.
-export default async function HomePage({ params }: { params: Promise<{ locale: string }> }) {
-  await resolveRouteLocale(params);
-  const t = await getTranslations("home");
+interface HomePageProps {
+  params: Promise<{ locale: string }>;
+}
+
+export async function generateMetadata({ params }: HomePageProps): Promise<Metadata> {
+  const locale = toLocale((await params).locale);
+  if (!locale) return {};
+  const t = await getTranslations({ locale, namespace: "home.meta" });
+  return pageMetadata({ locale, paths: samePathEverywhere("/"), title: t("title"), description: t("description"), absoluteTitle: true });
+}
+
+/**
+ * Homepage (docs/product/HOMEPAGE_DESIGN_SPECIFICATION.md). The "Keep Track technology"
+ * section (specification section 10) is left out until the capabilities it describes exist
+ * and are tested (decision 0010).
+ */
+export default async function HomePage({ params }: HomePageProps) {
+  const locale = await resolveRouteLocale(params);
   const common = await getTranslations("common");
 
   return (
-    <section className="bg-navy py-24 text-center">
-      <Container className="flex flex-col items-center gap-4">
-        <h1 lang="en" dir="ltr" className="text-4xl font-bold text-white">
-          {t("title")}
-        </h1>
-        <p className="text-lg text-cyan">{common("tagline")}</p>
-        <p className="text-sm text-gray-light">{t("status")}</p>
-      </Container>
-    </section>
+    <>
+      <JsonLd data={organizationData(locale, common("tagline"))} />
+      <JsonLd data={websiteData(locale)} />
+      <Hero />
+      <ProblemSection />
+      <ApproachSection />
+      <ServicesSection />
+      <SolutionsSection />
+      <WorkSection locale={locale} />
+      <WhySection />
+      <FaqSection />
+      <CtaBand />
+    </>
   );
 }

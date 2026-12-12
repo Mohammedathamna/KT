@@ -59,6 +59,13 @@ pnpm --filter @keep-track/web db:migrate --name init
 
 This creates `apps/web/prisma/migrations/<timestamp>_init/migration.sql`. Commit it. From then on, every schema change is made with `db:migrate --name <change>` and committed with the code.
 
+Then load the seed content (the concept projects for Our Work). It is safe to run again:
+
+```powershell
+pnpm --filter @keep-track/web db:migrate
+pnpm --filter @keep-track/web db:seed
+```
+
 # 4. Running the Project
 
 ## Option A — Everything in Docker
@@ -120,7 +127,7 @@ Commit both `apps/assessment-service/openapi.json` and `packages/assessment-cont
 
 ## End-to-end and accessibility tests (Playwright)
 
-These run against the production build, in English and Arabic, on a desktop and a mobile viewport, and include the axe accessibility check. To use a browser you already have instead of downloading one, set `PLAYWRIGHT_CHANNEL`:
+These run against the production build, in English and Arabic, on a desktop and a mobile viewport, and include the axe accessibility check. Our Work reads the database, so PostgreSQL must be running, migrated and seeded (section 3); the tests use `DATABASE_URL` from `apps/web/.env`. To use a browser you already have instead of downloading one, set `PLAYWRIGHT_CHANNEL`:
 
 ```powershell
 cd apps/web
@@ -140,9 +147,10 @@ apps/web/                    Next.js app (TypeScript)
   e2e/                       Playwright end-to-end and accessibility tests
   src/app/[locale]/          pages, under /en and /ar
   src/app/api/               API routes (not localized)
-  src/components/            shared UI (ui/) and site layout (layout/)
+  src/components/            shared UI (ui/), site layout (layout/), page sections (marketing/, home/, legal/), JSON-LD (seo/)
   src/i18n/                  locales, navigation helpers, message loading
-  src/proxy.ts               locale redirects
+  src/proxy.ts               Content-Security-Policy nonce and locale redirects
+  prisma/seed.ts             seed content (pnpm db:seed)
   src/modules/               business modules (see src/modules/README.md)
   src/lib/                   env validation, database, Redis, logging, health checks
   src/worker/                background worker (BullMQ)
@@ -165,3 +173,6 @@ infra/                       Dockerfiles and docker-compose
 | Port already in use | Another program uses 3000, 5432, 6379, 6380 or 8000. Stop it or change the port mapping in `infra/docker-compose.yml`. |
 | Prisma errors about a missing client | Run `pnpm --filter @keep-track/web db:generate`. |
 | `pnpm` not found | Run `corepack enable`. |
+| Our Work is empty or `/en/work/...` is 404 | Seed the database: `pnpm --filter @keep-track/web db:seed`. |
+| "SITE_URL: must be an https:// address outside local" | Set `SITE_URL` to the website's public https address for staging and production. |
+| Scripts blocked by "Content Security Policy" in the browser console | Inline scripts need the nonce. Use Next.js `<Script>` or the `JsonLd` component, never a hand-written inline script. |
