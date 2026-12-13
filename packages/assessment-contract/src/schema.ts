@@ -38,6 +38,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/assessments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Assessment
+         * @description Accepts a job. The URL is checked again by the worker before any request.
+         */
+        post: operations["create_assessment_v1_assessments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/assessments/{assessment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Assessment
+         * @description Job status and, when finished, the result (fallback when a callback is lost).
+         */
+        get: operations["get_assessment_v1_assessments__assessment_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/ping": {
         parameters: {
             query?: never;
@@ -58,10 +98,169 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/url-check": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Url Check
+         * @description Checks a URL and its DNS addresses without fetching anything (used by the form).
+         */
+        post: operations["url_check_v1_url_check_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AcceptedResponse */
+        AcceptedResponse: {
+            /**
+             * Assessment Id
+             * Format: uuid
+             */
+            assessment_id: string;
+            /**
+             * Status
+             * @constant
+             */
+            status: "QUEUED";
+        };
+        /** Artifact */
+        Artifact: {
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "pagespeed_mobile" | "pagespeed_desktop";
+            /** Sha256 */
+            sha256: string;
+            /** Size Bytes */
+            size_bytes: number;
+            /** Storage Key */
+            storage_key: string;
+        };
+        /** AssessmentRequest */
+        AssessmentRequest: {
+            /**
+             * Assessment Id
+             * Format: uuid
+             */
+            assessment_id: string;
+            /** Checks */
+            checks?: ("pagespeed" | "html" | "links" | "technology" | "security_headers")[];
+            /**
+             * Locale
+             * @enum {string}
+             */
+            locale: "en" | "ar";
+            /** Url */
+            url: string;
+            /** @default public */
+            use: components["schemas"]["Use"];
+        };
+        /** AssessmentResult */
+        AssessmentResult: {
+            /** Artifacts */
+            artifacts?: components["schemas"]["Artifact"][];
+            /**
+             * Assessment Id
+             * Format: uuid
+             */
+            assessment_id: string;
+            /** Attempt */
+            attempt: number;
+            /** Categories */
+            categories?: components["schemas"]["CategoryResult"][];
+            /** Engine Version */
+            engine_version: string;
+            failure_code?: components["schemas"]["FailureCode"] | null;
+            /** Final Url */
+            final_url?: string | null;
+            /** Findings */
+            findings?: components["schemas"]["Finding"][];
+            /** Input Url */
+            input_url: string;
+            /**
+             * Is Partial
+             * @default false
+             */
+            is_partial: boolean;
+            limitations: components["schemas"]["Limitations"];
+            /**
+             * Measured At
+             * Format: date-time
+             */
+            measured_at: string;
+            /** Overall Score */
+            overall_score?: number | null;
+            /** Scoring Version */
+            scoring_version: string;
+            signals?: components["schemas"]["Signals"];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "SCORED" | "FAILED";
+        };
+        /**
+         * Category
+         * @enum {string}
+         */
+        Category: "PERFORMANCE" | "SEO" | "ACCESSIBILITY" | "MOBILE" | "TECHNICAL_QUALITY" | "SECURITY" | "TECHNOLOGY";
+        /** CategoryResult */
+        CategoryResult: {
+            category: components["schemas"]["Category"];
+            /** Score */
+            score: number | null;
+            status: components["schemas"]["CategoryStatus"];
+            /** Weight */
+            weight: number;
+        };
+        /**
+         * CategoryStatus
+         * @enum {string}
+         */
+        CategoryStatus: "MEASURED" | "UNAVAILABLE";
+        /**
+         * FailureCode
+         * @enum {string}
+         */
+        FailureCode: "URL_INVALID" | "URL_BLOCKED" | "DNS_NO_ADDRESS" | "UNREACHABLE" | "TIMEOUT" | "TLS_ERROR" | "TOO_MANY_REDIRECTS" | "PROTOCOL_ERROR" | "NOT_HTML" | "INTERNAL_ERROR";
+        /** Finding */
+        Finding: {
+            category: components["schemas"]["Category"];
+            /** Code */
+            code: string;
+            description: components["schemas"]["Text"];
+            /** Evidence */
+            evidence?: {
+                [key: string]: unknown;
+            };
+            severity: components["schemas"]["Severity"];
+            /** Source */
+            source: string;
+            title: components["schemas"]["Text"];
+        };
+        /** HTTPValidationError */
+        HTTPValidationError: {
+            /** Detail */
+            detail?: components["schemas"]["ValidationError"][];
+        };
         /** HealthResponse */
         HealthResponse: {
             /**
@@ -71,6 +270,23 @@ export interface components {
             status: "ok";
             /** Version */
             version: string;
+        };
+        /**
+         * JobStatus
+         * @enum {string}
+         */
+        JobStatus: "QUEUED" | "RUNNING" | "SCORED" | "FAILED" | "NOT_FOUND";
+        /**
+         * Limitations
+         * @description What was and was not checked: shown to the visitor (UX specification section 7).
+         */
+        Limitations: {
+            /** Checked */
+            checked: ("pagespeed" | "html" | "links" | "technology" | "security_headers")[];
+            /** Notes */
+            notes?: string[];
+            /** Unavailable */
+            unavailable?: ("pagespeed" | "html" | "links" | "technology" | "security_headers")[];
         };
         /** PingResponse */
         PingResponse: {
@@ -91,6 +307,86 @@ export interface components {
              * @enum {string}
              */
             status: "ok" | "error";
+        };
+        /**
+         * Severity
+         * @enum {string}
+         */
+        Severity: "CRITICAL" | "HIGH" | "MEDIUM" | "LOW" | "INFO";
+        /**
+         * Signals
+         * @description Measurements for engine decisions (ASSESSMENT_ENGINE_EVOLUTION.md section 3).
+         */
+        Signals: {
+            /** Field Lcp Ms */
+            field_lcp_ms?: number | null;
+            /** Field Source */
+            field_source?: ("url" | "origin") | null;
+            /** Hosting Country */
+            hosting_country?: string | null;
+            /** Lab Lcp Ms */
+            lab_lcp_ms?: number | null;
+            /** Lighthouse Version */
+            lighthouse_version?: string | null;
+            /** Psi Desktop Ms */
+            psi_desktop_ms?: number | null;
+            /** Psi Errors */
+            psi_errors?: string[];
+            /** Psi Mobile Ms */
+            psi_mobile_ms?: number | null;
+        };
+        /** StatusResponse */
+        StatusResponse: {
+            /**
+             * Assessment Id
+             * Format: uuid
+             */
+            assessment_id: string;
+            result?: components["schemas"]["AssessmentResult"] | null;
+            status: components["schemas"]["JobStatus"];
+        };
+        /**
+         * Text
+         * @description The same text in both languages.
+         */
+        Text: {
+            /** Ar */
+            ar: string;
+            /** En */
+            en: string;
+        };
+        /** UrlCheckRequest */
+        UrlCheckRequest: {
+            /** Url */
+            url: string;
+        };
+        /** UrlCheckResponse */
+        UrlCheckResponse: {
+            /** Code */
+            code?: string | null;
+            /** Normalized Url */
+            normalized_url?: string | null;
+            /** Ok */
+            ok: boolean;
+        };
+        /**
+         * Use
+         * @description Who asked: decides the PageSpeed budget (ASSESSMENT_ENGINE_EVOLUTION.md, Level 0).
+         * @enum {string}
+         */
+        Use: "public" | "staff";
+        /** ValidationError */
+        ValidationError: {
+            /** Context */
+            ctx?: Record<string, never>;
+            /** Input */
+            input?: unknown;
+            /** Location */
+            loc: (string | number)[];
+            /** Message */
+            msg: string;
+            /** Error Type */
+            type: string;
         };
     };
     responses: never;
@@ -150,6 +446,70 @@ export interface operations {
             };
         };
     };
+    create_assessment_v1_assessments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssessmentRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcceptedResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_assessment_v1_assessments__assessment_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assessment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatusResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     ping_v1_ping_get: {
         parameters: {
             query?: never;
@@ -166,6 +526,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PingResponse"];
+                };
+            };
+        };
+    };
+    url_check_v1_url_check_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UrlCheckRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UrlCheckResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

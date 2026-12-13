@@ -9,6 +9,7 @@ from redis.asyncio import Redis
 
 from app import __version__
 from app.api import health, v1
+from app.api.jobs import ArqAssessmentQueue, AssessmentQueue
 from app.logging import configure_logging
 from app.observability import init_sentry
 from app.settings import Settings, get_settings
@@ -34,7 +35,11 @@ def _redis_check_for(settings: Settings) -> tuple[RedisCheck, Callable[[], Await
     return check, close
 
 
-def create_app(settings: Settings | None = None, redis_check: RedisCheck | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None,
+    redis_check: RedisCheck | None = None,
+    queue: AssessmentQueue | None = None,
+) -> FastAPI:
     settings = settings or get_settings()
     configure_logging(settings.log_level, settings.app_env)
 
@@ -47,10 +52,21 @@ def create_app(settings: Settings | None = None, redis_check: RedisCheck | None 
             app.state.redis_check, close = _redis_check_for(settings)
         else:
             app.state.redis_check = redis_check
+        pool = None
+        if queue is None:
+            from arq import create_pool
+            from arq.connections import RedisSettings
+
+            pool = await create_pool(RedisSettings.from_dsn(str(settings.redis_url)))
+            app.state.queue = ArqAssessmentQueue(pool)
+        else:
+            app.state.queue = queue
         log.info("assessment service started", version=__version__)
         yield
         if close is not None:
             await close()
+        if pool is not None:
+            await pool.aclose()
 
     # Internal service: interactive docs are disabled outside local development.
     is_local = settings.app_env == "local"

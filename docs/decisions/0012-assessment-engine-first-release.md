@@ -1,0 +1,58 @@
+# 0012. Assessment engine: first release
+
+- **Status:** Proposed
+- **Date:** 2026-12-13
+- **Decided by:** Engineering proposal (milestone M4). The founder chose items 3, 7, 8 and 9 on 2026-12-13; the rest waits for approval.
+
+## Context
+
+Milestone M4 builds the automated website assessment described in ARCHITECTURE.md section 5, SECURITY.md section 3 and ASSESSMENT_ENGINE_EVOLUTION.md (Level 0 and section 3). Those documents fix the pipeline, the SSRF rules, the categories and their weights. This decision records the choices they leave open.
+
+## Decision
+
+1. **One safe HTTP client.** Every outgoing request of the assessment service goes through `app/security/safe_http.py`, built on `httpx2` (already used by the tests):
+   - The URL guard (`app/security/url_guard.py`) normalizes and checks the URL (SECURITY.md 3.1).
+   - The client resolves the host itself, checks **every** address (3.2), then connects to the checked address, keeping the original hostname for TLS (`sni_hostname`) and the `Host` header. DNS cannot change between the check and the connection.
+   - Redirects are followed by the client, at most 5, each one checked again. Size, time and content-type limits from 3.4.
+   - A test fails if any other module imports an HTTP library.
+   - The PageSpeed Insights API is called through the same client (Google's address passes the checks like any other).
+2. **HTML parsing with selectolax** (fast, no network access, no JavaScript).
+3. **PageSpeed Insights with an API key** (`PAGESPEED_API_KEY`), created by the founder in Google Cloud and kept only in the service's environment. Without a key, local runs use Google's small keyless quota.
+4. **Findings catalog in code** (`app/findings/catalog.py`): a stable rule code, a category, a severity and English and Arabic titles and descriptions for each finding. The service sends findings with these texts; the web app stores them as they are. Rules never change meaning under the same code: a new meaning gets a new code.
+5. **Scoring version `2026.1`.** Category scores:
+   - Performance, Accessibility and SEO: the PageSpeed mobile category scores (0–100), SEO adjusted by the HTML checks (each failed HTML check takes off points by severity, never below 0).
+   - Mobile Experience: the PageSpeed mobile checks for viewport, tap targets and font size, plus the mobile performance score.
+   - Technical Quality: HTTPS, redirects, broken links, HTML errors that the parser sees.
+   - A category whose source failed is `UNAVAILABLE`; the overall score uses the remaining weights and is marked partial. Security and technology are reported, never scored.
+   - Same input, same score: scoring is a pure function, tested with fixed inputs.
+6. **Results delivery.** The worker posts the result to `POST /api/internal/assessments/{id}/result` with an HMAC-SHA256 signature over the timestamp and the body (maximum age 5 minutes), retried with backoff. The web app stores it once per attempt. If no result arrives, the web app asks `GET /v1/assessments/{id}`.
+7. **Raw output in S3-compatible storage.** Locally a MinIO container (like Mailpit); the provider for staging and production is chosen in M7 with hosting. Raw PageSpeed JSON is gzip-compressed, stored under the assessment ID and kept 90 days (`AssessmentArtifact.expiresAt`).
+8. **Results page before the AI report (M5).** `/assessment/[id]` shows the live status, then the overall score, the five category scores with a short explanation, and what was and was not checked, followed by "Your full report will be sent by email after review." Findings are shown only in the admin until reports exist.
+9. **Hosting country with DB-IP Lite** (country, CC BY 4.0, attribution in the docs): the file is downloaded into a data folder outside Git and refreshed monthly. Only the country is stored, with the assessment.
+10. **PageSpeed quota (Level 0).** Counters in the assessment service's Redis:
+   - a shared token bucket below Google's per-second limit;
+   - daily budgets per use (public 60%, staff 30%, reserve 10% of `PAGESPEED_DAILY_QUOTA`);
+   - log alerts at 50%, 80% and 95%;
+   - when the public budget is used up, the PageSpeed categories are `UNAVAILABLE` (never estimated) and the result is partial;
+   - a public assessment of the same normalized URL within 24 hours reuses the stored result (checked in the web app, which owns the data).
+11. **Signals (ASSESSMENT_ENGINE_EVOLUTION.md section 3)** stored with each assessment: PageSpeed latency and errors, the hosting country, lab and field LCP when Google has field data. The daily PageSpeed usage stays in Redis. The admin dashboard for them comes later; the data starts now.
+12. **Public form at `/assessment`:** website address, business type, country, language of the report, name, business email, optional objective, and consent. Same protection as the contact form (honeypot, Turnstile when configured) and the limits of SECURITY.md section 4: 5 per hour and 20 per day per IP, 3 per day per email. A raw IP address as the website is refused.
+
+## Alternatives Considered
+
+- Running Lighthouse ourselves with headless Chrome: a browser cannot be held by the URL guard alone; planned later in a network-filtered sandbox (ARCHITECTURE.md 5.3). Not chosen for the first release.
+- Keeping raw output in PostgreSQL: large JSON in the main database. Not chosen.
+- Not keeping raw output: simpler, but old results could not be re-read with new rules. Not chosen.
+- Showing the top findings to the visitor before review: more value now, but raw findings before a human or the reviewed report. Not chosen.
+- MaxMind GeoLite2: needs an account and a license key. DB-IP Lite needs neither.
+
+## Consequences
+
+- New service settings: `PAGESPEED_API_KEY`, `PAGESPEED_DAILY_QUOTA`, the S3 settings and the DB-IP file path. New web app settings: the S3 settings.
+- The local Docker setup gains MinIO.
+- The new tables Website, Assessment, AssessmentCategoryScore, AssessmentFinding and AssessmentArtifact follow DATABASE.md 4.3.
+- A lead created by the assessment form moves to Assessment Pending, then to Assessment Completed when the result is stored.
+
+## References
+
+DEVELOPMENT_ROADMAP.md (M4); ARCHITECTURE.md sections 5 and 6.1; SECURITY.md sections 3 and 4; DATABASE.md 4.3; ASSESSMENT_ENGINE_EVOLUTION.md sections 2, 3 and Level 0; decision 0011.

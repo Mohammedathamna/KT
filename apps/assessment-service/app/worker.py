@@ -1,8 +1,9 @@
-"""Arq worker for assessment jobs.
+"""Arq worker for assessment jobs (ARCHITECTURE.md 5.3 and 5.5).
 
-In M0 it only runs a heartbeat. The assessment pipeline (URL guard, collectors,
-normalizer, scoring, signed callback) is added in milestone M4.
-Run with: `arq app.worker.WorkerSettings`.
+Run with: `arq app.worker.WorkerSettings`. One job per assessment, with the assessment ID as
+the job ID, so the same assessment is never queued twice. The job runs the pipeline, keeps
+the result in Redis for 24 hours (for GET /v1/assessments/{id}) and delivers it to the web
+app with a signed callback.
 """
 
 from typing import Any, ClassVar
@@ -10,13 +11,22 @@ from typing import Any, ClassVar
 import structlog
 from arq import cron
 from arq.connections import RedisSettings
+from redis.asyncio import Redis
 
 from app import __version__
+from app.api.schemas import AssessmentRequest
+from app.delivery.callback import deliver
 from app.logging import configure_logging
 from app.observability import init_sentry
+from app.pipeline.run import Dependencies, run_assessment
+from app.quota.pagespeed import PageSpeedQuota
 from app.settings import get_settings
+from app.storage.objects import ObjectStorage
 
 log = structlog.get_logger()
+
+QUEUE_NAME = "assessment"
+RESULT_SECONDS = 24 * 3600
 
 
 async def heartbeat(ctx: dict[str, Any]) -> dict[str, bool]:
@@ -24,11 +34,36 @@ async def heartbeat(ctx: dict[str, Any]) -> dict[str, bool]:
     return {"ok": True}
 
 
+async def assess(ctx: dict[str, Any], payload: dict[str, Any]) -> dict[str, Any]:
+    request = AssessmentRequest.model_validate(payload)
+    structlog.contextvars.bind_contextvars(assessment_id=str(request.assessment_id))
+    try:
+        result = await run_assessment(request, ctx["deps"])
+        await deliver(result, ctx["deps"].settings)
+        return result.model_dump(mode="json")
+    finally:
+        structlog.contextvars.unbind_contextvars("assessment_id")
+
+
 async def startup(ctx: dict[str, Any]) -> None:
     settings = get_settings()
     configure_logging(settings.log_level, settings.app_env)
     init_sentry(settings)
-    log.info("assessment worker started", version=__version__)
+    redis: Redis = ctx["redis"]
+    ctx["deps"] = Dependencies(
+        settings=settings,
+        quota=PageSpeedQuota(
+            redis, daily_quota=settings.pagespeed_daily_quota, per_second=settings.pagespeed_per_second
+        ),
+        storage=ObjectStorage(settings) if settings.storage_enabled else None,
+    )
+    log.info(
+        "assessment worker started",
+        version=__version__,
+        pagespeed_key=settings.pagespeed_api_key is not None,
+        storage=settings.storage_enabled,
+        country_database=settings.dbip_country_path is not None,
+    )
 
 
 async def shutdown(ctx: dict[str, Any]) -> None:
@@ -36,11 +71,14 @@ async def shutdown(ctx: dict[str, Any]) -> None:
 
 
 class WorkerSettings:
-    functions: ClassVar[list[Any]] = [heartbeat]
+    functions: ClassVar[list[Any]] = [heartbeat, assess]
     cron_jobs: ClassVar[list[Any]] = [cron(heartbeat, second=0, run_at_startup=False)]
     on_startup = startup
     on_shutdown = shutdown
     redis_settings = RedisSettings.from_dsn(str(get_settings().redis_url))
-    queue_name = "assessment"
+    queue_name = QUEUE_NAME
     max_jobs = 4
-    job_timeout = 180
+    # Pipeline (120 s) plus result delivery with its retries (about 2 minutes).
+    job_timeout = 300
+    keep_result = RESULT_SECONDS
+    max_tries = 1

@@ -1,6 +1,358 @@
 {
   "components": {
     "schemas": {
+      "AcceptedResponse": {
+        "properties": {
+          "assessment_id": {
+            "format": "uuid",
+            "title": "Assessment Id",
+            "type": "string"
+          },
+          "status": {
+            "const": "QUEUED",
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "assessment_id",
+          "status"
+        ],
+        "title": "AcceptedResponse",
+        "type": "object"
+      },
+      "Artifact": {
+        "properties": {
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "pagespeed_mobile",
+              "pagespeed_desktop"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "sha256": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Sha256",
+            "type": "string"
+          },
+          "size_bytes": {
+            "minimum": 0.0,
+            "title": "Size Bytes",
+            "type": "integer"
+          },
+          "storage_key": {
+            "title": "Storage Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "storage_key",
+          "sha256",
+          "size_bytes",
+          "expires_at"
+        ],
+        "title": "Artifact",
+        "type": "object"
+      },
+      "AssessmentRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "assessment_id": {
+            "format": "uuid",
+            "title": "Assessment Id",
+            "type": "string"
+          },
+          "checks": {
+            "items": {
+              "enum": [
+                "pagespeed",
+                "html",
+                "links",
+                "technology",
+                "security_headers"
+              ],
+              "type": "string"
+            },
+            "minItems": 1,
+            "title": "Checks",
+            "type": "array"
+          },
+          "locale": {
+            "enum": [
+              "en",
+              "ar"
+            ],
+            "title": "Locale",
+            "type": "string"
+          },
+          "url": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Url",
+            "type": "string"
+          },
+          "use": {
+            "$ref": "#/components/schemas/Use",
+            "default": "public"
+          }
+        },
+        "required": [
+          "assessment_id",
+          "url",
+          "locale"
+        ],
+        "title": "AssessmentRequest",
+        "type": "object"
+      },
+      "AssessmentResult": {
+        "properties": {
+          "artifacts": {
+            "items": {
+              "$ref": "#/components/schemas/Artifact"
+            },
+            "title": "Artifacts",
+            "type": "array"
+          },
+          "assessment_id": {
+            "format": "uuid",
+            "title": "Assessment Id",
+            "type": "string"
+          },
+          "attempt": {
+            "minimum": 1.0,
+            "title": "Attempt",
+            "type": "integer"
+          },
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/CategoryResult"
+            },
+            "title": "Categories",
+            "type": "array"
+          },
+          "engine_version": {
+            "title": "Engine Version",
+            "type": "string"
+          },
+          "failure_code": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FailureCode"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "final_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Final Url"
+          },
+          "findings": {
+            "items": {
+              "$ref": "#/components/schemas/Finding"
+            },
+            "title": "Findings",
+            "type": "array"
+          },
+          "input_url": {
+            "title": "Input Url",
+            "type": "string"
+          },
+          "is_partial": {
+            "default": false,
+            "title": "Is Partial",
+            "type": "boolean"
+          },
+          "limitations": {
+            "$ref": "#/components/schemas/Limitations"
+          },
+          "measured_at": {
+            "format": "date-time",
+            "title": "Measured At",
+            "type": "string"
+          },
+          "overall_score": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overall Score"
+          },
+          "scoring_version": {
+            "title": "Scoring Version",
+            "type": "string"
+          },
+          "signals": {
+            "$ref": "#/components/schemas/Signals"
+          },
+          "status": {
+            "enum": [
+              "SCORED",
+              "FAILED"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "assessment_id",
+          "attempt",
+          "status",
+          "input_url",
+          "engine_version",
+          "scoring_version",
+          "measured_at",
+          "limitations"
+        ],
+        "title": "AssessmentResult",
+        "type": "object"
+      },
+      "Category": {
+        "enum": [
+          "PERFORMANCE",
+          "SEO",
+          "ACCESSIBILITY",
+          "MOBILE",
+          "TECHNICAL_QUALITY",
+          "SECURITY",
+          "TECHNOLOGY"
+        ],
+        "title": "Category",
+        "type": "string"
+      },
+      "CategoryResult": {
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/Category"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "maximum": 100.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "status": {
+            "$ref": "#/components/schemas/CategoryStatus"
+          },
+          "weight": {
+            "title": "Weight",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "category",
+          "score",
+          "weight",
+          "status"
+        ],
+        "title": "CategoryResult",
+        "type": "object"
+      },
+      "CategoryStatus": {
+        "enum": [
+          "MEASURED",
+          "UNAVAILABLE"
+        ],
+        "title": "CategoryStatus",
+        "type": "string"
+      },
+      "FailureCode": {
+        "enum": [
+          "URL_INVALID",
+          "URL_BLOCKED",
+          "DNS_NO_ADDRESS",
+          "UNREACHABLE",
+          "TIMEOUT",
+          "TLS_ERROR",
+          "TOO_MANY_REDIRECTS",
+          "PROTOCOL_ERROR",
+          "NOT_HTML",
+          "INTERNAL_ERROR"
+        ],
+        "title": "FailureCode",
+        "type": "string"
+      },
+      "Finding": {
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/Category"
+          },
+          "code": {
+            "pattern": "^[a-z_]+\\.[a-z0-9_]+$",
+            "title": "Code",
+            "type": "string"
+          },
+          "description": {
+            "$ref": "#/components/schemas/Text"
+          },
+          "evidence": {
+            "additionalProperties": true,
+            "title": "Evidence",
+            "type": "object"
+          },
+          "severity": {
+            "$ref": "#/components/schemas/Severity"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "title": {
+            "$ref": "#/components/schemas/Text"
+          }
+        },
+        "required": [
+          "code",
+          "category",
+          "severity",
+          "title",
+          "description",
+          "source"
+        ],
+        "title": "Finding",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
       "HealthResponse": {
         "properties": {
           "status": {
@@ -18,6 +370,62 @@
           "version"
         ],
         "title": "HealthResponse",
+        "type": "object"
+      },
+      "JobStatus": {
+        "enum": [
+          "QUEUED",
+          "RUNNING",
+          "SCORED",
+          "FAILED",
+          "NOT_FOUND"
+        ],
+        "title": "JobStatus",
+        "type": "string"
+      },
+      "Limitations": {
+        "description": "What was and was not checked: shown to the visitor (UX specification section 7).",
+        "properties": {
+          "checked": {
+            "items": {
+              "enum": [
+                "pagespeed",
+                "html",
+                "links",
+                "technology",
+                "security_headers"
+              ],
+              "type": "string"
+            },
+            "title": "Checked",
+            "type": "array"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "unavailable": {
+            "items": {
+              "enum": [
+                "pagespeed",
+                "html",
+                "links",
+                "technology",
+                "security_headers"
+              ],
+              "type": "string"
+            },
+            "title": "Unavailable",
+            "type": "array"
+          }
+        },
+        "required": [
+          "checked"
+        ],
+        "title": "Limitations",
         "type": "object"
       },
       "PingResponse": {
@@ -61,6 +469,263 @@
           "checks"
         ],
         "title": "ReadinessResponse",
+        "type": "object"
+      },
+      "Severity": {
+        "enum": [
+          "CRITICAL",
+          "HIGH",
+          "MEDIUM",
+          "LOW",
+          "INFO"
+        ],
+        "title": "Severity",
+        "type": "string"
+      },
+      "Signals": {
+        "description": "Measurements for engine decisions (ASSESSMENT_ENGINE_EVOLUTION.md section 3).",
+        "properties": {
+          "field_lcp_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Field Lcp Ms"
+          },
+          "field_source": {
+            "anyOf": [
+              {
+                "enum": [
+                  "url",
+                  "origin"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Field Source"
+          },
+          "hosting_country": {
+            "anyOf": [
+              {
+                "maxLength": 2,
+                "minLength": 2,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hosting Country"
+          },
+          "lab_lcp_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lab Lcp Ms"
+          },
+          "lighthouse_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lighthouse Version"
+          },
+          "psi_desktop_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Psi Desktop Ms"
+          },
+          "psi_errors": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Psi Errors",
+            "type": "array"
+          },
+          "psi_mobile_ms": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Psi Mobile Ms"
+          }
+        },
+        "title": "Signals",
+        "type": "object"
+      },
+      "StatusResponse": {
+        "properties": {
+          "assessment_id": {
+            "format": "uuid",
+            "title": "Assessment Id",
+            "type": "string"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AssessmentResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "$ref": "#/components/schemas/JobStatus"
+          }
+        },
+        "required": [
+          "assessment_id",
+          "status"
+        ],
+        "title": "StatusResponse",
+        "type": "object"
+      },
+      "Text": {
+        "description": "The same text in both languages.",
+        "properties": {
+          "ar": {
+            "minLength": 1,
+            "title": "Ar",
+            "type": "string"
+          },
+          "en": {
+            "minLength": 1,
+            "title": "En",
+            "type": "string"
+          }
+        },
+        "required": [
+          "en",
+          "ar"
+        ],
+        "title": "Text",
+        "type": "object"
+      },
+      "UrlCheckRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "url": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "title": "UrlCheckRequest",
+        "type": "object"
+      },
+      "UrlCheckResponse": {
+        "properties": {
+          "code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          },
+          "normalized_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Normalized Url"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ok"
+        ],
+        "title": "UrlCheckResponse",
+        "type": "object"
+      },
+      "Use": {
+        "description": "Who asked: decides the PageSpeed budget (ASSESSMENT_ENGINE_EVOLUTION.md, Level 0).",
+        "enum": [
+          "public",
+          "staff"
+        ],
+        "title": "Use",
+        "type": "string"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
         "type": "object"
       }
     },
@@ -129,6 +794,102 @@
         ]
       }
     },
+    "/v1/assessments": {
+      "post": {
+        "description": "Accepts a job. The URL is checked again by the worker before any request.",
+        "operationId": "create_assessment_v1_assessments_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssessmentRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcceptedResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Create Assessment",
+        "tags": [
+          "v1"
+        ]
+      }
+    },
+    "/v1/assessments/{assessment_id}": {
+      "get": {
+        "description": "Job status and, when finished, the result (fallback when a callback is lost).",
+        "operationId": "get_assessment_v1_assessments__assessment_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "assessment_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Assessment Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Assessment",
+        "tags": [
+          "v1"
+        ]
+      }
+    },
     "/v1/ping": {
       "get": {
         "description": "Lets the web app confirm that its token is accepted.",
@@ -151,6 +912,53 @@
           }
         ],
         "summary": "Ping",
+        "tags": [
+          "v1"
+        ]
+      }
+    },
+    "/v1/url-check": {
+      "post": {
+        "description": "Checks a URL and its DNS addresses without fetching anything (used by the form).",
+        "operationId": "url_check_v1_url_check_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UrlCheckRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UrlCheckResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Url Check",
         "tags": [
           "v1"
         ]

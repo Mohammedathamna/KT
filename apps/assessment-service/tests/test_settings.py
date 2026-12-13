@@ -37,3 +37,14 @@ def test_sentry_is_disabled_without_dsn() -> None:
     from app.observability import init_sentry
 
     assert init_sentry(make_settings()) is False
+
+
+def test_pagespeed_key_is_required_outside_local() -> None:
+    with pytest.raises(ValueError, match="pagespeed_api_key"):
+        make_settings(app_env="production", callback_secret=SecretStr("d" * 40))
+
+
+def test_storage_settings_go_together() -> None:
+    with pytest.raises(ValueError, match="s3_endpoint"):
+        make_settings(s3_endpoint="http://localhost:9000")
+    assert make_settings().storage_enabled is False

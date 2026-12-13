@@ -5,6 +5,7 @@ Secret values never appear in error messages or logs.
 """
 
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 
 from pydantic import Field, HttpUrl, RedisDsn, SecretStr, model_validator
@@ -33,6 +34,25 @@ class Settings(BaseSettings):
 
     sentry_dsn: HttpUrl | None = None
 
+    # PageSpeed Insights (decision 0012, items 3 and 10). Without a key, Google's small
+    # keyless quota applies: enough for local tests only (required outside local).
+    pagespeed_api_key: SecretStr | None = None
+    pagespeed_daily_quota: int = Field(default=25_000, ge=1)
+    # Google allows about 4 requests per second per project; stay below it.
+    pagespeed_per_second: int = Field(default=3, ge=1, le=4)
+
+    # Raw output storage, S3-compatible (MinIO locally). Optional: without it, raw output
+    # is not kept and the result says so.
+    s3_endpoint: HttpUrl | None = None
+    s3_region: str = "us-east-1"
+    s3_bucket: str = "keep-track-assessments"
+    s3_access_key: SecretStr | None = None
+    s3_secret_key: SecretStr | None = None
+    artifact_retention_days: int = Field(default=90, ge=1)
+
+    # DB-IP Lite country database (MMDB), for the hosting-country signal. Optional.
+    dbip_country_path: Path | None = None
+
     @model_validator(mode="after")
     def _secrets_differ_outside_local(self) -> "Settings":
         if (
@@ -40,7 +60,18 @@ class Settings(BaseSettings):
             and self.service_token.get_secret_value() == self.callback_secret.get_secret_value()
         ):
             raise ValueError("callback_secret must differ from service_token (one secret per direction)")
+        if self.app_env != "local" and self.pagespeed_api_key is None:
+            raise ValueError("pagespeed_api_key is required outside local (decision 0012)")
+        s3_values = (self.s3_endpoint, self.s3_access_key, self.s3_secret_key)
+        if any(value is not None for value in s3_values) and not all(
+            value is not None for value in s3_values
+        ):
+            raise ValueError("s3_endpoint, s3_access_key and s3_secret_key must be set together")
         return self
+
+    @property
+    def storage_enabled(self) -> bool:
+        return self.s3_endpoint is not None
 
 
 @lru_cache(maxsize=1)
