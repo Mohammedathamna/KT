@@ -1,8 +1,8 @@
 # 0011. Sign-in, lead capture and notifications
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-13
-- **Decided by:** Engineering proposal (milestone M3). The founder chose items 1, 5 and 6 on 2026-12-13; the rest waits for approval.
+- **Decided by:** Engineering proposal (milestone M3). The founder chose items 1, 5 and 6 and approved the whole decision on 2026-12-13.
 
 ## Context
 
