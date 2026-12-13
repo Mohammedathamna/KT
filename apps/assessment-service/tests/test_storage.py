@@ -52,6 +52,18 @@ async def test_puts_a_signed_gzip_object() -> None:
     assert stored.expires_at.isoformat() == "2027-03-13T12:00:00+00:00"
 
 
+async def test_creates_the_bucket_or_accepts_an_existing_one() -> None:
+    seen: list[httpx2.Request] = []
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        seen.append(request)
+        return httpx2.Response(409)
+
+    assert await storage(handler).ensure_bucket(now=NOW)
+    assert str(seen[0].url) == "http://localhost:9000/keep-track-assessments"
+    assert not await storage(lambda request: httpx2.Response(403)).ensure_bucket(now=NOW)
+
+
 async def test_refusals_are_errors() -> None:
     with pytest.raises(StorageError):
         await storage(lambda request: httpx2.Response(403)).put_gzip_json("k", b"{}", now=NOW)

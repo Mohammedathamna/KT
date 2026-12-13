@@ -5,11 +5,13 @@ import { logger } from "@/lib/logger";
 import { jobNames, queueNames } from "@/lib/queues";
 import { createRedisConnection } from "@/lib/redis";
 import { sentryPrivacyOptions } from "@/lib/sentry";
+import { sweepAssessments } from "@/modules/assessments/jobs";
 import { processNotificationJob } from "@/modules/notifications";
 
 /**
- * Web app background worker (BullMQ): a heartbeat job every minute (M0) and emails to the
- * team (M3, decision 0011). AI reports follow in M5.
+ * Web app background worker (BullMQ): a heartbeat job every minute (M0), emails to the
+ * team (M3, decision 0011) and the assessment sweep every minute (M4, decision 0012).
+ * AI reports follow in M5.
  */
 
 const log = logger.child({ component: "worker" });
@@ -28,6 +30,11 @@ async function main(): Promise<void> {
     { every: 60_000 },
     { name: jobNames.heartbeat, opts: { removeOnComplete: 100, removeOnFail: 100 } },
   );
+  await systemQueue.upsertJobScheduler(
+    "assessment-sweep-every-minute",
+    { every: 60_000 },
+    { name: jobNames.assessmentSweep, opts: { removeOnComplete: 100, removeOnFail: 100 } },
+  );
 
   const worker = new Worker(
     queueNames.system,
@@ -36,6 +43,7 @@ async function main(): Promise<void> {
         log.debug({ jobId: job.id }, "heartbeat");
         return { ok: true };
       }
+      if (job.name === jobNames.assessmentSweep) return sweepAssessments();
       throw new Error(`Unknown job: ${job.name}`);
     },
     { connection, concurrency: 1 },

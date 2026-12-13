@@ -57,6 +57,9 @@ async def startup(ctx: dict[str, Any]) -> None:
         ),
         storage=ObjectStorage(settings) if settings.storage_enabled else None,
     )
+    storage = ctx["deps"].storage
+    if storage is not None and not await storage.ensure_bucket():
+        log.warning("raw output bucket is not available; raw output will not be kept")
     log.info(
         "assessment worker started",
         version=__version__,

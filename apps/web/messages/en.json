@@ -675,7 +675,8 @@
     },
     "nav": {
       "label": "Admin",
-      "leads": "Leads"
+      "leads": "Leads",
+      "assessments": "Assessments"
     },
     "signedInAs": "Signed in as {name}",
     "switchLanguage": "العربية",
@@ -776,14 +777,235 @@
         "lostReason": "Reason: {reason}",
         "note": "Note",
         "system": "System",
-        "by": "by {name}"
+        "by": "by {name}",
+        "assessmentFailed": "The website assessment failed"
       },
       "result": {
         "saved": "Saved.",
         "invalid": "Please check the value and try again.",
         "error": "Could not save. Please try again.",
         "forbidden": "You do not have permission to change leads."
+      },
+      "assessmentsTitle": "Assessments"
+    },
+    "assessmentStatuses": {
+      "QUEUED": "Queued",
+      "RUNNING": "Running",
+      "SCORED": "Scored",
+      "REPORTING": "Report in progress",
+      "COMPLETED": "Completed",
+      "FAILED": "Failed",
+      "CANCELLED": "Cancelled"
+    },
+    "assessments": {
+      "title": "Assessments",
+      "count": "{count, plural, =0 {No assessments} one {# assessment} other {# assessments}}",
+      "empty": "No assessments match.",
+      "partial": "partial",
+      "reused": "Result reused (same address within 24 hours)",
+      "filters": {
+        "label": "Filter assessments",
+        "status": "Status",
+        "allStatuses": "All statuses",
+        "apply": "Apply"
+      },
+      "columns": {
+        "requested": "Requested",
+        "website": "Website",
+        "lead": "Lead",
+        "status": "Status",
+        "score": "Score"
       }
+    },
+    "assessment": {
+      "back": "All assessments",
+      "scoresTitle": "Scores",
+      "overall": "Overall score",
+      "notMeasured": "Not measured",
+      "categories": {
+        "PERFORMANCE": "Performance",
+        "SEO": "SEO",
+        "ACCESSIBILITY": "Accessibility",
+        "MOBILE": "Mobile experience",
+        "TECHNICAL_QUALITY": "Technical quality",
+        "SECURITY": "Security observations (not scored)",
+        "TECHNOLOGY": "Technology (not scored)"
+      },
+      "severities": {
+        "CRITICAL": "Critical",
+        "HIGH": "High",
+        "MEDIUM": "Medium",
+        "LOW": "Low",
+        "INFO": "Information"
+      },
+      "evidence": "Evidence",
+      "noFindings": "No findings.",
+      "detailsTitle": "Details",
+      "lead": "Lead",
+      "openLead": "Open lead",
+      "inputUrl": "Address entered",
+      "finalUrl": "Final address",
+      "reportLanguage": "Report language",
+      "requested": "Requested",
+      "measured": "Measured",
+      "failure": "Failure code",
+      "versions": "Engine / scoring version",
+      "hostingCountry": "Hosting country",
+      "reusedFrom": "Reused from",
+      "openOriginal": "Open the original assessment",
+      "limitationsTitle": "Limitations",
+      "checked": "Checked",
+      "unavailable": "Unavailable",
+      "notes": "Notes",
+      "signalsTitle": "Engine signals"
+    }
+  },
+  "assessmentPage": {
+    "meta": {
+      "title": "Free website assessment",
+      "description": "Get an automated assessment of your website's performance, SEO, accessibility, mobile experience and technical quality, in Arabic or English."
+    },
+    "eyebrow": "Free website assessment",
+    "title": "See how your website performs",
+    "intro": "Enter your website address. We measure performance, SEO, accessibility, mobile experience and technical quality, and show you the scores in a few minutes.",
+    "formTitle": "Request your assessment",
+    "howTitle": "How it works",
+    "how": {
+      "one": "We check the address and queue your assessment.",
+      "two": "Our assessment service measures your homepage with Google PageSpeed Insights and its own checks.",
+      "three": "You see the scores on the next page. Your full report follows by email after review."
+    },
+    "passive": "The assessment only reads public pages, like a visitor would. It does not log in, submit forms or test for security weaknesses."
+  },
+  "assessmentForm": {
+    "url": "Website address",
+    "urlHint": "For example example.com or https://www.example.com",
+    "businessType": "Type of business",
+    "country": "Country",
+    "name": "Your name",
+    "email": "Business email",
+    "reportLocale": "Language of the report",
+    "reportLocales": {
+      "ar": "العربية",
+      "en": "English"
+    },
+    "objective": "What do you want to achieve? (optional)",
+    "objectiveHint": "For example more sales, faster pages or a better position in search results.",
+    "consent": "I agree that Keep Track stores these details, assesses this website and contacts me about the result, as described in the <link>privacy policy</link>.",
+    "whatWeCheck": "Only public pages are read. The result is an automated assessment, not a certificate or a guarantee.",
+    "submit": "Start the assessment",
+    "sending": "Starting…",
+    "honeypot": "Leave this field empty",
+    "urlProblems": {
+      "invalid": "Enter a valid website address, for example example.com.",
+      "scheme": "Use an address that starts with http:// or https://.",
+      "port": "Use the standard address of the website, without a port number.",
+      "credentials": "Remove the user name or password from the address.",
+      "ip": "Enter the website's domain name, not an IP address.",
+      "internal": "This address cannot be assessed. Enter the public address of your website.",
+      "unresolvable": "We could not find this website. Check the spelling of the address."
+    },
+    "errors": {
+      "summary": "Please check the highlighted fields.",
+      "url": "Enter your website address.",
+      "businessType": "Choose the type of business.",
+      "country": "Enter your country (2 to 80 characters).",
+      "reportLocale": "Choose the language of the report.",
+      "name": "Enter your name (2 to 120 characters).",
+      "email": "Enter a valid email address.",
+      "objective": "Use at most 2,000 characters.",
+      "consent": "Please agree so we can assess the website and contact you.",
+      "rateLimited": "Too many assessments were requested. Please try again later.",
+      "botCheck": "We could not confirm that you are not a robot. Please try again.",
+      "error": "Something went wrong and the assessment was not started. Please try again."
+    }
+  },
+  "assessmentStatus": {
+    "metaTitle": "Your website assessment",
+    "eyebrow": "Website assessment",
+    "title": "Your website assessment",
+    "intro": "Results for {site}. Keep this page's address: it is the only way to open it again.",
+    "queued": {
+      "title": "Your assessment of {site} is in the queue"
+    },
+    "running": {
+      "title": "We are assessing {site}",
+      "body": "This usually takes one to three minutes. This page updates by itself.",
+      "keepLink": "You can close this page and come back later with the same address."
+    },
+    "failed": {
+      "title": "We could not assess {site}",
+      "next": "Our team has been told and will contact you by email.",
+      "reasons": {
+        "URL_INVALID": "The website address is not valid.",
+        "URL_BLOCKED": "This address cannot be assessed because it does not lead to a public website.",
+        "DNS_NO_ADDRESS": "We could not find this website. The domain name may be wrong or not set up yet.",
+        "UNREACHABLE": "The website did not answer.",
+        "TIMEOUT": "The website took too long to answer.",
+        "TLS_ERROR": "The website's security certificate could not be checked.",
+        "TOO_MANY_REDIRECTS": "The website redirects too many times.",
+        "NOT_HTML": "The address does not lead to a web page.",
+        "OTHER": "Something went wrong during the assessment."
+      }
+    },
+    "scored": {
+      "title": "Overall score for {site}",
+      "measuredAt": "Measured on {date}.",
+      "partial": "Partial score: some categories could not be measured and are not included.",
+      "notACertificate": "An automated assessment of the homepage at one point in time. Not a certificate or a guarantee."
+    },
+    "outOf": "out of 100",
+    "unavailable": "Not measured",
+    "bands": {
+      "good": "Good",
+      "fair": "Needs work",
+      "poor": "Poor"
+    },
+    "categoriesTitle": "Category scores",
+    "categories": {
+      "PERFORMANCE": {
+        "name": "Performance",
+        "about": "How fast the page loads and responds, measured by Google PageSpeed Insights on mobile."
+      },
+      "SEO": {
+        "name": "SEO",
+        "about": "Whether search engines can find and understand the page: title, description, headings and indexing."
+      },
+      "ACCESSIBILITY": {
+        "name": "Accessibility",
+        "about": "Whether people with disabilities can use the page: contrast, labels, image descriptions."
+      },
+      "MOBILE": {
+        "name": "Mobile experience",
+        "about": "Speed on mobile and whether the page fits small screens and is easy to tap."
+      },
+      "TECHNICAL_QUALITY": {
+        "name": "Technical quality",
+        "about": "Secure connection, redirects, broken links and page size."
+      }
+    },
+    "checks": {
+      "pagespeed": "Google PageSpeed Insights",
+      "html": "page content",
+      "links": "links",
+      "technology": "technology used",
+      "security_headers": "security settings"
+    },
+    "limitations": {
+      "title": "What this assessment checked",
+      "checked": "Checked:",
+      "unavailable": "Could not be checked this time:",
+      "always": "Only the homepage was assessed. Pages behind a login, forms and security weaknesses were not tested. Security observations are reported separately and never change the score.",
+      "notes": {
+        "scanner_refused": "The website refused our assessment requests, so some checks used less information.",
+        "html_truncated": "The page is very large; only its first part was read.",
+        "psi_budget_exhausted": "Google PageSpeed Insights was not available today, so speed was not measured.",
+        "links_partial": "Only part of the links on the page were checked."
+      }
+    },
+    "reportComing": {
+      "title": "Your full report is on its way",
+      "body": "Our team reviews the results and sends your full report, with the issues found and what to do about them, by email."
     }
   }
 }

@@ -23,6 +23,11 @@ export async function AdminHeader({ name, showNav }: { name: string; showNav: bo
                   {t("nav.leads")}
                 </Link>
               </li>
+              <li>
+                <Link href="/admin/assessments" className="inline-flex min-h-11 items-center underline-offset-4 hover:underline">
+                  {t("nav.assessments")}
+                </Link>
+              </li>
             </ul>
           </nav>
         ) : null}

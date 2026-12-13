@@ -44,6 +44,20 @@ class ObjectStorage:
         self._retention = timedelta(days=settings.artifact_retention_days)
         self._transport = transport
 
+    async def ensure_bucket(self, *, now: datetime | None = None) -> bool:
+        """Creates the bucket when it does not exist. False when the provider refuses (for
+        example when buckets are managed outside the app): the worker then logs a warning."""
+        headers = self._signed_headers("PUT", None, b"", now or datetime.now(UTC), {})
+        async with httpx2.AsyncClient(
+            transport=self._transport, timeout=TIMEOUT_SECONDS, trust_env=False
+        ) as client:
+            try:
+                response = await client.put(f"{self._endpoint}/{self._bucket}", content=b"", headers=headers)
+            except httpx2.HTTPError:
+                return False
+        # 409: the bucket already exists (BucketAlreadyOwnedByYou or BucketAlreadyExists).
+        return response.status_code < 300 or response.status_code == 409
+
     async def put_gzip_json(self, key: str, raw: bytes, *, now: datetime | None = None) -> StoredObject:
         """Stores `raw` (JSON) gzip-compressed under `key`."""
         body = gzip.compress(raw, compresslevel=6, mtime=0)
@@ -73,7 +87,7 @@ class ObjectStorage:
         )
 
     def _signed_headers(
-        self, method: str, key: str, body: bytes, moment: datetime, extra: dict[str, str]
+        self, method: str, key: str | None, body: bytes, moment: datetime, extra: dict[str, str]
     ) -> dict[str, str]:
         amz_date = moment.strftime("%Y%m%dT%H%M%SZ")
         date = moment.strftime("%Y%m%d")
@@ -90,7 +104,7 @@ class ObjectStorage:
         canonical_request = "\n".join(
             [
                 method,
-                f"{_path_prefix(self._endpoint)}/{self._bucket}/{_encode_key(key)}",
+                f"{_path_prefix(self._endpoint)}/{self._bucket}" + (f"/{_encode_key(key)}" if key else ""),
                 "",
                 canonical_headers,
                 ";".join(signed_names),

@@ -69,7 +69,7 @@ keep-track/
 │   │   │   │   ├── admin/          admin dashboard (Keep Track team)
 │   │   │   │   ├── portal/         customer portal (Phase 3)
 │   │   │   │   └── api/
-│   │   │   │       ├── public/     assessment requests, contact forms
+│   │   │   │       ├── public/     reserved (public forms use server actions)
 │   │   │   │       └── internal/   assessment-service callbacks
 │   │   │   ├── modules/            business modules (see section 4)
 │   │   │   ├── components/         shared UI components
@@ -81,9 +81,12 @@ keep-track/
 │       │   ├── api/                HTTP endpoints
 │       │   ├── security/           URL validation, SSRF guard, safe HTTP client
 │       │   ├── collectors/         pagespeed, html, links, technology, security_headers
-│       │   ├── normalize/          converts raw output to findings
-│       │   ├── scoring/            category and overall scores
-│       │   ├── callbacks/          signed delivery to the web app
+│       │   ├── findings/           findings catalog (en, ar) and scoring
+│       │   ├── pipeline/           runs the collectors and builds the result
+│       │   ├── delivery/           signed callback to the web app
+│       │   ├── storage/            raw output to S3-compatible storage
+│       │   ├── quota/              PageSpeed quota (Redis)
+│       │   ├── geo/                hosting country (DB-IP Lite)
 │       │   └── worker.py           Arq worker
 │       ├── tests/
 │       └── pyproject.toml
@@ -116,7 +119,7 @@ modules/crm/
 ```
 
 Rules:
-- Other modules import only from a module's `index.ts`.
+- Other modules import only from a module's `index.ts`. The one exception: the background worker (`src/worker`) may import a module's `jobs.ts`, an entry without UI, so React code stays out of the worker bundle (enforced in `eslint.config.mjs`).
 - UI components never call Prisma directly.
 - Every write path validates input with Zod and checks a policy on the server.
 
@@ -194,10 +197,10 @@ Weights from PROJECT_FOUNDATION.md section 6:
 ## 5.5 Delivering Results
 
 1. The worker sends `POST /api/internal/assessments/{id}/result` to the web app.
-2. The request body is signed with HMAC-SHA256 (shared secret, timestamp, maximum age 5 minutes).
-3. The web app verifies the signature, validates the body with Zod and stores it through Prisma.
-4. Callbacks are retried with backoff; the web app processes them idempotently (same assessment and attempt = no duplicate).
-5. If no callback arrives within the timeout, the web app polls `GET /v1/assessments/{id}`.
+2. The request body is signed with HMAC-SHA256 (shared secret, timestamp, maximum age 5 minutes): headers `X-KT-Timestamp` and `X-KT-Signature: v1=<hex of HMAC("{timestamp}.{body}")>`.
+3. The web app verifies the signature over the raw body, validates the body with Zod and stores it through Prisma.
+4. Callbacks are retried with backoff (2, 5, 15, 30 and 60 seconds; not after a 4xx other than 408, 409 and 429). The web app stores the first result only: a repeated delivery changes nothing.
+5. If no result arrives within 3 minutes, the web worker polls `GET /v1/assessments/{id}` every minute; after 30 minutes the assessment is `FAILED` with `TIMEOUT`. A job the service never accepted is sent again by the same worker job.
 
 Raw tool output (for example the full PageSpeed JSON) is stored in object storage; the database keeps a reference.
 
@@ -210,13 +213,15 @@ Raw tool output (for example the full PageSpeed JSON) is stored in object storag
 2. Web app: Zod validation, rate limit, bot protection, basic URL check.
 3. Web app creates Lead (or updates an existing one), Website and Assessment (status: QUEUED).
 4. Web app calls assessment-service POST /v1/assessments.
-5. Visitor sees /assessment/[id] with the live status.
+5. Visitor sees /assessment/[token] with the live status (a random token; only its hash is stored).
 6. Assessment service runs the pipeline and sends the signed callback.
 7. Web app stores results and findings (status: SCORED) and queues an AI report job.
 8. Node worker generates the AI report (Arabic or English) from the stored findings.
 9. Status: COMPLETED. Email with a /reports/[token] link is sent.
 10. Lead status changes to "Assessment Completed"; the team is notified.
 ```
+
+M4 delivers steps 1 to 7 (without the AI report job) and the lead status change; the team is notified of the new lead when the form is sent. A public request for an address assessed in the last 24 hours copies that result to the new lead instead of running again. Steps 8 and 9 follow in M5.
 
 ## 6.2 Lead to Customer
 

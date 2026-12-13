@@ -56,6 +56,27 @@ services:
       - "127.0.0.1:8025:8025"
     networks: [web]
 
+  # S3-compatible storage for raw assessment output (decision 0012, item 7). MinIO's image
+  # is no longer published; SeaweedFS replaces it locally. The S3 keys come from .env and
+  # are written to a file inside the container only, never to the repository.
+  seaweedfs:
+    restart: unless-stopped
+    image: chrislusf/seaweedfs:4.57
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        printf '{"identities":[{"name":"keeptrack","credentials":[{"accessKey":"%s","secretKey":"%s"}],"actions":["Admin","Read","Write","List","Tagging"]}]}'
+        "$$S3_ACCESS_KEY" "$$S3_SECRET_KEY" > /tmp/s3.json &&
+        exec weed server -dir=/data -ip.bind=0.0.0.0 -s3 -s3.port=8333 -s3.config=/tmp/s3.json
+    environment:
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:?set S3_ACCESS_KEY in .env}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?set S3_SECRET_KEY in .env}
+    ports:
+      - "127.0.0.1:8333:8333"
+    volumes:
+      - seaweedfs-data:/data
+    networks: [assessment]
+
   redis-assessment:
     restart: unless-stopped
     image: redis:7-alpine
@@ -138,8 +159,16 @@ services:
       CALLBACK_SECRET: ${ASSESSMENT_CALLBACK_SECRET}
       WEB_APP_INTERNAL_URL: http://web:3000
       SENTRY_DSN: ${ASSESSMENT_SENTRY_DSN:-}
+      PAGESPEED_API_KEY: ${PAGESPEED_API_KEY:-}
+      S3_ENDPOINT: http://seaweedfs:8333
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY}
+      S3_SECRET_KEY: ${S3_SECRET_KEY}
+      # DB-IP Lite country file, downloaded into infra/data (not in Git). Optional.
+      DBIP_COUNTRY_PATH: /srv/geo/dbip-country-lite.mmdb
     ports:
       - "127.0.0.1:8000:8000"
+    volumes:
+      - ./data:/srv/geo:ro
     depends_on:
       redis-assessment:
         condition: service_healthy
@@ -154,9 +183,13 @@ services:
     environment: *assessment-env
     healthcheck:
       disable: true
+    volumes:
+      - ./data:/srv/geo:ro
     depends_on:
       redis-assessment:
         condition: service_healthy
+      seaweedfs:
+        condition: service_started
     networks: [assessment]
 
 networks:
@@ -165,3 +198,4 @@ networks:
 
 volumes:
   postgres-data:
+  seaweedfs-data:

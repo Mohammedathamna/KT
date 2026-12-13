@@ -21,7 +21,8 @@ def make_settings(**overrides: object) -> Settings:
         "web_app_internal_url": "http://localhost:3000",
     }
     values.update(overrides)
-    return Settings.model_validate(values)
+    # No .env file: tests must not depend on the developer's local settings.
+    return Settings(_env_file=None, **values)  # type: ignore[arg-type]
 
 
 @pytest.fixture

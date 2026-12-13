@@ -25,6 +25,7 @@
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.1",
     "@fontsource/ibm-plex-sans-arabic": "^5.3.1",
+    "@keep-track/assessment-contract": "workspace:*",
     "@keep-track/design-tokens": "workspace:*",
     "@node-rs/argon2": "2.2.2",
     "@prisma/adapter-pg": "7.10.1",

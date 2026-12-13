@@ -1,7 +1,7 @@
 // Keep Track application schema.
 // Prisma is the only owner of this schema (decision 0003). See docs/DATABASE.md.
 // M0: identity and audit tables. M2: content tables. M3: sign-in (Better Auth, decision 0011)
-// and CRM tables. Other modules add theirs later.
+// and CRM tables. M4: websites and assessments (decision 0012). Other modules add theirs later.
 
 generator client {
   provider     = "prisma-client"
@@ -60,6 +60,7 @@ model User {
   auditLogs     AuditLog[]
   assignedLeads Lead[]               @relation("LeadAssignee")
   activities    Activity[]
+  assessments   Assessment[]         @relation("AssessmentRequester")
 
   @@index([platformRole])
 }
@@ -90,7 +91,9 @@ model Organization {
   updatedAt           DateTime         @updatedAt
   deletedAt           DateTime?
 
-  members OrganizationMember[]
+  members     OrganizationMember[]
+  websites    Website[]
+  assessments Assessment[]
 }
 
 model OrganizationMember {
@@ -355,9 +358,11 @@ model Lead {
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
 
-  assignedTo User?      @relation("LeadAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
-  contacts   Contact[]
-  activities Activity[]
+  assignedTo  User?        @relation("LeadAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  contacts    Contact[]
+  activities  Activity[]
+  websites    Website[]
+  assessments Assessment[]
 
   @@index([status, createdAt])
   @@index([assignedToId])
@@ -397,4 +402,190 @@ model Activity {
   author User? @relation(fields: [authorId], references: [id], onDelete: SetNull)
 
   @@index([leadId, occurredAt])
+}
+
+// ---------------------------------------------------------------------------
+// Websites and assessments (docs/DATABASE.md 4.3, decision 0012)
+// ---------------------------------------------------------------------------
+
+enum AssessmentTier {
+  AUTOMATED
+  HUMAN_REVIEWED
+  PAID_DETAILED
+}
+
+enum AssessmentStatus {
+  QUEUED
+  RUNNING
+  SCORED
+  REPORTING
+  COMPLETED
+  FAILED
+  CANCELLED
+}
+
+/// Who asked: decides the PageSpeed budget in the assessment service.
+enum AssessmentUse {
+  PUBLIC
+  STAFF
+}
+
+enum ScoredCategory {
+  PERFORMANCE
+  SEO
+  ACCESSIBILITY
+  MOBILE
+  TECHNICAL_QUALITY
+}
+
+enum CategoryStatus {
+  MEASURED
+  UNAVAILABLE
+}
+
+enum FindingCategory {
+  PERFORMANCE
+  SEO
+  ACCESSIBILITY
+  MOBILE
+  TECHNICAL_QUALITY
+  SECURITY
+  TECHNOLOGY
+}
+
+enum FindingSeverity {
+  CRITICAL
+  HIGH
+  MEDIUM
+  LOW
+  INFO
+}
+
+/// Owned by a lead or an organization: a check constraint requires at least one.
+model Website {
+  id             String   @id @default(uuid(7)) @db.Uuid
+  leadId         String?  @db.Uuid
+  organizationId String?  @db.Uuid
+  /// As typed by the visitor.
+  inputUrl       String
+  /// Scheme, lowercase IDNA host and path (the assessment service's URL guard).
+  normalizedUrl  String
+  host           String
+  createdAt      DateTime @default(now())
+
+  lead         Lead?         @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  assessments  Assessment[]
+
+  @@index([host])
+  @@index([normalizedUrl])
+  @@index([leadId])
+  @@index([organizationId])
+}
+
+model Assessment {
+  id              String           @id @default(uuid(7)) @db.Uuid
+  websiteId       String           @db.Uuid
+  /// Copied from Website for simpler isolation.
+  leadId          String?          @db.Uuid
+  organizationId  String?          @db.Uuid
+  tier            AssessmentTier   @default(AUTOMATED)
+  status          AssessmentStatus @default(QUEUED)
+  use             AssessmentUse    @default(PUBLIC)
+  /// Language of the report.
+  locale          Locale
+  /// Null for public requests.
+  requestedById   String?          @db.Uuid
+  /// SHA-256 of the random token in the visitor's status page address (/assessment/[token]).
+  accessTokenHash String           @unique @db.Char(64)
+  overallScore    Int?
+  isPartial       Boolean          @default(false)
+  scoringVersion  String?
+  engineVersion   String?
+  finalUrl        String?
+  measuredAt      DateTime?
+  /// For example URL_BLOCKED, TIMEOUT, UNREACHABLE (assessment service FailureCode).
+  failureCode     String?
+  /// What was and was not checked, shown to the visitor.
+  limitations     Json             @default("{}")
+  /// Engine signals (ASSESSMENT_ENGINE_EVOLUTION.md section 3): PageSpeed latency and errors, LCP lab and field.
+  signals         Json             @default("{}")
+  /// ISO 3166-1 alpha-2 of the website's server (DB-IP Lite). A signal, not shown to visitors.
+  hostingCountry  String?          @db.Char(2)
+  /// Highest callback attempt stored: a repeated delivery changes nothing.
+  resultAttempt   Int?
+  /// When a recent result for the same address was reused (24-hour reuse).
+  reusedFromId    String?          @db.Uuid
+  queuedAt        DateTime         @default(now())
+  /// When the assessment service accepted the job. Null: the worker sends it again.
+  submittedAt     DateTime?
+  /// Set when the web app last asked the assessment service for the status (fallback polling).
+  lastPolledAt    DateTime?
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  website      Website                   @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+  lead         Lead?                     @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  organization Organization?             @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  requestedBy  User?                     @relation("AssessmentRequester", fields: [requestedById], references: [id], onDelete: SetNull)
+  categories   AssessmentCategoryScore[]
+  findings     AssessmentFinding[]
+  artifacts    AssessmentArtifact[]
+
+  @@index([status, queuedAt])
+  @@index([leadId])
+  @@index([organizationId])
+  @@index([websiteId, createdAt])
+  @@index([hostingCountry])
+}
+
+model AssessmentCategoryScore {
+  id           String         @id @default(uuid(7)) @db.Uuid
+  assessmentId String         @db.Uuid
+  category     ScoredCategory
+  score        Int?
+  weight       Int
+  status       CategoryStatus
+
+  assessment Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+
+  @@unique([assessmentId, category])
+}
+
+model AssessmentFinding {
+  /// Referenced by AI reports (M5).
+  id           String          @id @default(uuid(7)) @db.Uuid
+  assessmentId String          @db.Uuid
+  category     FindingCategory
+  /// Stable rule ID, for example seo.missing_meta_description.
+  code         String
+  severity     FindingSeverity
+  /// { en, ar }
+  title        Json
+  /// { en, ar }
+  description  Json
+  /// Measured values, affected URLs, tool and source.
+  evidence     Json            @default("{}")
+  /// pagespeed, html, links, technology, security_headers
+  source       String
+
+  assessment Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+
+  @@index([assessmentId, category])
+  @@index([code])
+}
+
+/// Raw tool output in object storage; the database keeps a reference.
+model AssessmentArtifact {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  assessmentId String    @db.Uuid
+  kind         String
+  storageKey   String
+  sha256       String    @db.Char(64)
+  sizeBytes    Int
+  expiresAt    DateTime?
+
+  assessment Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+
+  @@unique([assessmentId, kind])
 }

@@ -49,6 +49,21 @@ Then edit the three files:
 - Choose a database password and use it in `POSTGRES_PASSWORD` (root) and in `DATABASE_URL` (web).
 - Generate a third secret for `BETTER_AUTH_SECRET` (root and web). It encrypts the two-factor secrets: changing it later locks every team member out of two-factor sign-in.
 - Locally, emails go to Mailpit (`SMTP_URL=smtp://localhost:1025`, already in the example). Turnstile keys stay empty locally; the forms then rely on the honeypot and rate limits.
+- Local object storage (SeaweedFS, decision 0012): put two more random values in `S3_ACCESS_KEY` and `S3_SECRET_KEY` (root and assessment service, the same values in both).
+- PageSpeed Insights: create an API key in Google Cloud Console (enable "PageSpeed Insights API", restrict the key to that API) and put it in `PAGESPEED_API_KEY` in `apps/assessment-service/.env` (and in the root `.env` for Option A). Without a key, Google's small keyless quota usually answers "too many requests": Performance, SEO, Accessibility and Mobile are then shown as not measured.
+
+## Hosting country database (optional)
+
+The assessment service records the country of a website's server with the free DB-IP Lite database (CC BY 4.0: "IP Geolocation by DB-IP", https://db-ip.com). It is not in Git. Download the current month's file once a month:
+
+```powershell
+New-Item -ItemType Directory -Force infra\data
+curl.exe -L -o infra\data\dbip-country-lite.mmdb.gz https://download.db-ip.com/free/dbip-country-lite-2026-12.mmdb.gz
+python -c "import gzip,shutil; shutil.copyfileobj(gzip.open('infra/data/dbip-country-lite.mmdb.gz','rb'), open('infra/data/dbip-country-lite.mmdb','wb'))"
+Remove-Item infra\data\dbip-country-lite.mmdb.gz
+```
+
+Replace `2026-12` with the current year and month. Without the file the country is simply not recorded.
 
 # 3. Create the First Database Migration (once)
 
@@ -78,12 +93,12 @@ To create the first SUPER_ADMIN, set `SEED_SUPER_ADMIN_EMAIL`, `SEED_SUPER_ADMIN
 docker compose -f infra/docker-compose.yml --env-file .env up --build
 ```
 
-This starts PostgreSQL, two Redis instances, runs migrations, then starts the web app, the web worker, the assessment API and the assessment worker.
+This starts PostgreSQL, two Redis instances, SeaweedFS and Mailpit, runs migrations, then starts the web app, the web worker, the assessment API and the assessment worker.
 
 ## Option B — Infrastructure in Docker, apps on your computer (faster for development)
 
 ```powershell
-docker compose -f infra/docker-compose.yml --env-file .env up -d postgres redis redis-assessment mailpit
+docker compose -f infra/docker-compose.yml --env-file .env up -d postgres redis redis-assessment seaweedfs mailpit
 pnpm --filter @keep-track/web db:deploy
 ```
 
@@ -91,10 +106,14 @@ Then, each in its own terminal:
 
 ```powershell
 pnpm dev                                             # web app        → http://localhost:3000
-pnpm --filter @keep-track/web dev:worker             # web worker (sends emails; reads apps/web/.env)
-cd apps/assessment-service; uv run uvicorn app.main:get_app --factory --reload --port 8000
-cd apps/assessment-service; uv run arq app.worker.WorkerSettings
+pnpm --filter @keep-track/web dev:worker             # web worker (emails, assessment sweep; reads apps/web/.env)
+cd apps/assessment-service; uv run --env-file .env uvicorn app.main:get_app --factory --reload --port 8000
+cd apps/assessment-service; $env:PYTHONIOENCODING = "utf-8"; uv run --env-file .env arq app.worker.WorkerSettings
 ```
+
+The assessment service's `REDIS_URL` uses `127.0.0.1`, not `localhost`: on Windows `localhost` tries IPv6 first, which takes longer than the worker's one-second connection timeout. `PYTHONIOENCODING` lets the Arq worker print its log lines in the Windows console.
+
+Try an assessment at http://localhost:3000/en/assessment. The result reaches the status page through the signed callback; the first one takes a few seconds longer in development while Next.js compiles the route.
 
 ## Check that everything is running
 
@@ -108,6 +127,8 @@ cd apps/assessment-service; uv run arq app.worker.WorkerSettings
 | http://localhost:8000/docs | API documentation (local only) |
 | http://localhost:3000/login | Admin sign-in |
 | http://localhost:8025 | Mailpit: every email the app sends locally (nothing leaves your computer) |
+| http://localhost:3000/en/assessment | Public assessment form |
+| http://localhost:3000/admin/assessments | Assessments in the admin |
 
 All ports are bound to `127.0.0.1`, so they are not reachable from other devices on your network.
 

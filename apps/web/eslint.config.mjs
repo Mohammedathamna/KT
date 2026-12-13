@@ -4,6 +4,8 @@ import nextTypeScript from "eslint-config-next/typescript";
 /**
  * Module boundaries (docs/ARCHITECTURE.md section 4, decision 0001):
  * - other code imports a module only through its index (`@/modules/<name>`);
+ * - the background worker may also use a module's `jobs` entry (`@/modules/<name>/jobs`),
+ *   which holds no UI, so React components stay out of the worker bundle;
  * - UI (components and app pages/layouts) never imports the database client.
  */
 const config = [
@@ -22,6 +24,22 @@ const config = [
             {
               group: ["@/modules/*/*"],
               message: "Import a module only through its public index: @/modules/<name>.",
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: ["src/worker/**/*.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              group: ["@/modules/*/*", "!@/modules/*/jobs"],
+              message: "The worker imports a module through @/modules/<name>/jobs or its index.",
             },
           ],
         },

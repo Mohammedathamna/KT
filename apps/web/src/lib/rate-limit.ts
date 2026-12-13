@@ -54,6 +54,10 @@ export async function consumeRateLimit(
 /** Initial limits (docs/SECURITY.md section 4). */
 export const rateLimits = {
   publicFormPerIp: { windowSeconds: 60 * 60, max: 10 },
+  /** Public assessment form (decision 0012): each one costs PageSpeed quota. */
+  assessmentPerIpHour: { windowSeconds: 60 * 60, max: 5 },
+  assessmentPerIpDay: { windowSeconds: 24 * 60 * 60, max: 20 },
+  assessmentPerEmailDay: { windowSeconds: 24 * 60 * 60, max: 3 },
   signInPerIp: { windowSeconds: 15 * 60, max: 5 },
   signInPerAccount: { windowSeconds: 15 * 60, max: 5 },
 } as const satisfies Record<string, RateLimitRule>;

@@ -44,6 +44,7 @@ export const staticPublicPaths: readonly string[] = [
   "/about",
   "/insights",
   "/contact",
+  "/assessment",
   ...legalLinks.map((link) => link.href),
 ];
 

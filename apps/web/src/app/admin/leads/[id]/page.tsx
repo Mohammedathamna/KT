@@ -4,6 +4,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { ArrowBackIcon } from "@/components/ui";
+import { getLeadAssessments } from "@/modules/assessments";
 import { getLeadDetail, LeadAssignmentForm, LeadFollowUpForm, LeadNoteForm, LeadStatusForm } from "@/modules/crm";
 import { hasPermission, listTeamMembers, requireAdminPage } from "@/modules/identity";
 
@@ -41,6 +42,7 @@ export default async function LeadPage({ params }: PageProps) {
 
   const canWrite = hasPermission(actor, "crm.write");
   const team = canWrite ? await listTeamMembers(actor) : [];
+  const assessments = hasPermission(actor, "assessments.read") ? await getLeadAssessments(actor, lead.id) : null;
   const t = await getTranslations("admin");
   const format = await getFormatter();
   const primary = lead.contacts[0];
@@ -93,6 +95,25 @@ export default async function LeadPage({ params }: PageProps) {
             <p className="text-sm whitespace-pre-line">{lead.objective ?? t("lead.notGiven")}</p>
           </Panel>
 
+          {assessments && assessments.length > 0 ? (
+            <Panel title={t("lead.assessmentsTitle")}>
+              <ul className="flex flex-col gap-2 text-sm">
+                {assessments.map((assessment) => (
+                  <li key={assessment.id} className="flex flex-wrap justify-between gap-2">
+                    <Link href={`/admin/assessments/${assessment.id}`} dir="ltr" className="text-blue underline underline-offset-4">
+                      {assessment.website.host}
+                    </Link>
+                    <span>
+                      {t(`assessmentStatuses.${assessment.status}`)}
+                      {assessment.overallScore !== null ? <span className="ms-2 font-semibold tabular-nums">{assessment.overallScore}</span> : null}
+                      <span className="ms-2 text-slate">{format.dateTime(assessment.createdAt, { dateStyle: "medium" })}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </Panel>
+          ) : null}
+
           <Panel title={t("lead.activityTitle")}>
             <ol className="flex flex-col gap-4 text-sm">
               {lead.activities.map((activity) => {
@@ -110,6 +131,8 @@ export default async function LeadPage({ params }: PageProps) {
                       {meta.lostReason ? <span className="block">{t("lead.activity.lostReason", { reason: meta.lostReason })}</span> : null}
                     </>
                   );
+                } else if (activity.type === "SYSTEM" && meta.event === "assessment_failed") {
+                  text = t("lead.activity.assessmentFailed");
                 } else if (activity.type === "SYSTEM" && meta.event === "created") {
                   text = t("lead.activity.created", { source: t(`sources.${(meta.source ?? lead.source) as typeof lead.source}`) });
                 } else {

@@ -13,4 +13,6 @@ export type QueueName = (typeof queueNames)[keyof typeof queueNames];
 
 export const jobNames = {
   heartbeat: "heartbeat",
+  /** Resends unsubmitted assessments, polls late results, times out stuck ones (decision 0012). */
+  assessmentSweep: "assessment-sweep",
 } as const;

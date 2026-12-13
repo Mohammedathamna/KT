@@ -16,6 +16,9 @@ importers:
       '@fontsource/ibm-plex-sans-arabic':
         specifier: ^5.3.1
         version: 5.3.1
+      '@keep-track/assessment-contract':
+        specifier: workspace:*
+        version: link:../../packages/assessment-contract
       '@keep-track/design-tokens':
         specifier: workspace:*
         version: link:../../packages/design-tokens

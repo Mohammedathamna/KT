@@ -129,6 +129,8 @@ Only the main fields are listed. Types follow Prisma.
 | normalizedUrl | string | scheme + lowercase host + path |
 | host | string | indexed |
 
+Created in M4 (decision 0012, migration `20261214120000_websites_and_assessments`). The two "owner" checks and the 0–100 score ranges are check constraints in the migration.
+
 **Assessment**
 | Field | Type | Notes |
 |---|---|---|
@@ -137,6 +139,7 @@ Only the main fields are listed. Types follow Prisma.
 | leadId / organizationId | uuid nullable | copied from Website for simpler isolation |
 | tier | enum | AUTOMATED, HUMAN_REVIEWED, PAID_DETAILED |
 | status | enum | QUEUED, RUNNING, SCORED, REPORTING, COMPLETED, FAILED, CANCELLED |
+| use | enum | PUBLIC, STAFF: decides the PageSpeed budget in the assessment service |
 | locale | enum | language of the report |
 | requestedById | uuid nullable | null for public requests |
 | overallScore | int nullable | 0–100 |
@@ -146,6 +149,13 @@ Only the main fields are listed. Types follow Prisma.
 | measuredAt | datetime nullable | |
 | failureCode | string nullable | for example URL_BLOCKED, TIMEOUT, UNREACHABLE |
 | limitations | json | what was and was not checked, shown to the user |
+| accessTokenHash | char(64) unique | SHA-256 of the random token in the visitor's status page address |
+| finalUrl | string nullable | after redirects |
+| signals | json | engine signals: PageSpeed latency and errors, lab and field LCP |
+| hostingCountry | char(2) nullable | from DB-IP Lite; a signal, not shown to visitors |
+| resultAttempt | int nullable | callback attempt stored; a repeated delivery changes nothing |
+| reusedFromId | uuid nullable | set when a public result for the same address within 24 hours was copied |
+| queuedAt / submittedAt / lastPolledAt | datetime | submittedAt null: the worker sends the job again; lastPolledAt: fallback polling |
 
 **AssessmentCategoryScore** — `assessmentId`, `category` (PERFORMANCE, SEO, ACCESSIBILITY, MOBILE, TECHNICAL_QUALITY), `score` (nullable), `weight`, `status` (MEASURED, UNAVAILABLE). Unique on (assessmentId, category).
 

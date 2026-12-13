@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import { type Browser, expect as baseExpect, type Page, test } from "@playwright/test";
 import { totpCode } from "./fixtures/totp";
@@ -6,6 +7,8 @@ import { e2eUsers } from "./fixtures/users";
 /**
  * Milestone M3 exit criteria (decision 0011): a form submission appears in the admin; every
  * status change is recorded; a user without a platform role cannot open /admin.
+ * Milestone M4 (decision 0012): an assessment request appears in the admin, and a signed result
+ * from the assessment service reaches the visitor's page and moves the lead to Assessment Completed.
  * One admin account with real two-factor setup, so these tests run in order, on desktop only
  * (playwright.config.ts).
  * Each browser context gets its own address (x-forwarded-for) so rate limits never trip.
@@ -58,9 +61,10 @@ test("a user without a platform role cannot open the admin", async ({ browser })
 });
 
 test("a contact form submission appears in the admin and status changes are recorded", async ({ browser }) => {
-  // The whole journey in one test: two sign-ins and five accessibility scans.
-  test.setTimeout(120_000);
+  // The whole journey in one test: two sign-ins and the accessibility scans.
+  test.setTimeout(240_000);
   const visitorName = `E2E Visitor ${runId}`;
+  const assessmentVisitorName = `E2E Assessment ${runId}`;
 
   // 1. A visitor sends the form.
   const visitor = await newPage(browser);
@@ -71,6 +75,21 @@ test("a contact form submission appears in the admin and status changes are reco
   await visitor.getByRole("checkbox").check();
   await visitor.getByRole("button", { name: "Send" }).click();
   await expect(visitor.getByRole("status")).toContainText("Thank you");
+
+  // 1b. A visitor requests a website assessment and lands on the private status page.
+  const assessmentVisitor = await newPage(browser);
+  await assessmentVisitor.goto("/en/assessment");
+  await expectNoSeriousAxeIssues(assessmentVisitor);
+  await assessmentVisitor.getByLabel("Website address").fill("www.example.com");
+  await assessmentVisitor.getByLabel("Country").fill("Jordan");
+  await assessmentVisitor.getByLabel("Your name").fill(assessmentVisitorName);
+  await assessmentVisitor.getByLabel("Business email").fill(`assessment-${runId}@example.com`);
+  await assessmentVisitor.getByRole("checkbox").check();
+  await assessmentVisitor.getByRole("button", { name: "Start the assessment" }).click();
+  await expect(assessmentVisitor).toHaveURL(/\/en\/assessment\/[A-Za-z0-9_-]{24}$/);
+  await expect(assessmentVisitor.getByRole("heading", { name: /www\.example\.com/ }).first()).toBeVisible();
+  await expectNoSeriousAxeIssues(assessmentVisitor);
+  const statusPage = assessmentVisitor.url();
 
   // 2. The admin signs in and sets up two-factor authentication (mandatory for the team).
   const admin = await newPage(browser);
@@ -100,6 +119,41 @@ test("a contact form submission appears in the admin and status changes are reco
   await admin.getByRole("button", { name: "Save status" }).click();
   await expect(admin.getByText("Status changed from New to Contacted")).toBeVisible();
 
+  // 4b. The assessment is in the admin. A signed result arrives as the assessment service
+  // would send it (CI runs no assessment service; locally a real result may arrive first,
+  // and a repeated delivery changes nothing).
+  await admin.goto("/admin/assessments");
+  await expectNoSeriousAxeIssues(admin);
+  const row = admin.getByRole("row", { name: new RegExp(assessmentVisitorName) });
+  await row.getByRole("link", { name: "www.example.com" }).click();
+  await expect(admin).toHaveURL(/\/admin\/assessments\/[0-9a-f-]{36}$/);
+  const assessmentId = admin.url().split("/").at(-1) ?? "";
+  await expectNoSeriousAxeIssues(admin);
+
+  const body = JSON.stringify(signedResult(assessmentId));
+  const forged = await admin.request.post(`/api/internal/assessments/${assessmentId}/result`, {
+    headers: { "content-type": "application/json", "x-kt-timestamp": String(Math.floor(Date.now() / 1000)), "x-kt-signature": "v1=00" },
+    data: body,
+  });
+  expect(forged.status()).toBe(401);
+  for (let delivery = 0; delivery < 2; delivery += 1) {
+    const response = await admin.request.post(`/api/internal/assessments/${assessmentId}/result`, { headers: signatureHeaders(body), data: body });
+    expect(response.status()).toBe(200);
+  }
+
+  await assessmentVisitor.goto(statusPage);
+  await expect(assessmentVisitor.getByRole("heading", { name: /Overall score for/ })).toBeVisible();
+  await expect(assessmentVisitor.getByText("Your full report is on its way")).toBeVisible();
+  await expectNoSeriousAxeIssues(assessmentVisitor);
+
+  await admin.goto("/admin/leads");
+  await admin.getByLabel("Search").fill(assessmentVisitorName);
+  await admin.getByRole("button", { name: "Apply" }).click();
+  await admin.getByRole("link", { name: assessmentVisitorName }).click();
+  // Either the status changed when the result arrived, or the lead was created as completed
+  // because a recent result for the same address was reused (24-hour reuse).
+  await expect(admin.locator("h1 + p")).toHaveText("Assessment completed");
+
   // 5. Signing in again asks for the authenticator code.
   await admin.getByRole("button", { name: "Sign out" }).click();
   await expect(admin).toHaveURL(/\/login$/);
@@ -107,3 +161,49 @@ test("a contact form submission appears in the admin and status changes are reco
   await expect(admin).toHaveURL(/\/login\/two-factor$/);
   await expectNoSeriousAxeIssues(admin);
 });
+
+/** Signature headers of the assessment service's result callback (ARCHITECTURE.md 5.5). */
+function signatureHeaders(body: string): Record<string, string> {
+  // Same fallback as playwright.config.ts gives the server.
+  const secret = process.env.ASSESSMENT_CALLBACK_SECRET ?? "e2e-callback-e2e-callback-e2e-callback";
+  const timestamp = String(Math.floor(Date.now() / 1000));
+  const signature = createHmac("sha256", secret).update(`${timestamp}.${body}`).digest("hex");
+  return { "content-type": "application/json", "x-kt-timestamp": timestamp, "x-kt-signature": `v1=${signature}` };
+}
+
+/** A small scored result in the shape of the contract's AssessmentResult. */
+function signedResult(assessmentId: string) {
+  const categories = ["PERFORMANCE", "SEO", "ACCESSIBILITY", "MOBILE", "TECHNICAL_QUALITY"].map((category, index) => ({
+    category,
+    score: 70 + index,
+    weight: [25, 20, 20, 20, 15][index],
+    status: "MEASURED",
+  }));
+  return {
+    assessment_id: assessmentId,
+    attempt: 1,
+    status: "SCORED",
+    input_url: "https://www.example.com/",
+    final_url: "https://www.example.com/",
+    engine_version: "e2e",
+    scoring_version: "2026.1",
+    measured_at: new Date().toISOString(),
+    overall_score: 72,
+    is_partial: false,
+    categories,
+    findings: [
+      {
+        code: "seo.missing_meta_description",
+        category: "SEO",
+        severity: "MEDIUM",
+        title: { en: "Missing meta description", ar: "لا يوجد وصف للصفحة" },
+        description: { en: "Search engines show their own excerpt.", ar: "تعرض محركات البحث مقتطفًا من اختيارها." },
+        source: "html",
+        evidence: {},
+      },
+    ],
+    limitations: { checked: ["pagespeed", "html", "links", "technology", "security_headers"], unavailable: [], notes: [] },
+    signals: { psi_errors: [] },
+    artifacts: [],
+  };
+}

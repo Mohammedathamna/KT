@@ -16,13 +16,16 @@ export type AuditAction =
   | "lead.created"
   | "lead.status_changed"
   | "lead.assigned"
-  | "lead.follow_up_changed";
+  | "lead.follow_up_changed"
+  | "assessment.requested"
+  | "assessment.result_stored"
+  | "assessment.failed";
 
 export interface AuditEntry {
   /** Null for system actions (for example a lead created by a public form). */
   actorId: string | null;
   action: AuditAction;
-  targetType: "User" | "Lead";
+  targetType: "User" | "Lead" | "Assessment";
   targetId: string | null;
   metadata?: Prisma.InputJsonObject;
   context?: RequestContext;

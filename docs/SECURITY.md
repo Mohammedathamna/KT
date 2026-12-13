@@ -33,7 +33,7 @@ Principles:
 
 # 3. SSRF Protection (assessment service)
 
-All outgoing requests from the assessment service go through one module: `app/security/safe_http.py`. No other code may create its own HTTP client. A test checks this.
+All outgoing requests from the assessment service go through one module: `app/security/safe_http.py`. No other code may create its own HTTP client. A test checks this (`tests/test_http_boundary.py`). The only exceptions are the result callback and raw output storage, which call fixed internal addresses from the settings, never a user's URL (decision 0012).
 
 ## 3.1 URL validation
 - Only `http` and `https`.
@@ -45,7 +45,7 @@ All outgoing requests from the assessment service go through one module: `app/se
 
 ## 3.2 Address checks (at connection time)
 - The hostname is resolved by the service, and **every** returned address is checked.
-- Blocked ranges include: private (10/8, 172.16/12, 192.168/16), loopback (127/8, ::1), link-local (169.254/16, fe80::/10, including cloud metadata 169.254.169.254), carrier-grade NAT (100.64/10), unique local IPv6 (fc00::/7), multicast, reserved, unspecified, and IPv4-mapped IPv6 forms of all of them.
+- Blocked ranges include: private (10/8, 172.16/12, 192.168/16), loopback (127/8, ::1), link-local (169.254/16, fe80::/10, including cloud metadata 169.254.169.254), carrier-grade NAT (100.64/10), unique local IPv6 (fc00::/7), multicast, reserved, unspecified, and every IPv6 form that carries an IPv4 address (mapped, compatible, 6to4, Teredo, NAT64) is checked as that IPv4 address.
 - The connection is made to the **checked IP address** (with the original hostname for TLS and the Host header), so the DNS answer cannot change between the check and the connection (DNS rebinding).
 
 ## 3.3 Redirects
@@ -66,6 +66,11 @@ All outgoing requests from the assessment service go through one module: `app/se
 
 ## 3.6 Tests
 A dedicated test suite covers: private IPs, IPv6 forms, decimal and octal IP notation, DNS names that resolve to private addresses, redirects to internal addresses, rebinding attempts, oversized responses and slow responses. These tests run in CI and must pass for every change.
+
+## 3.7 Results back to the web app
+- The callback route (`/api/internal/assessments/[id]/result`) accepts a request only with a valid HMAC signature over the timestamp and the exact body, at most 5 minutes old; the body is then validated with Zod and limited to 1 MB. It must also be reachable only from the private network (hosting setup, M7).
+- The visitor's status page is reached through a random token (18 bytes); only its SHA-256 hash is stored. The page is not indexed, sends no referrer, and shows no contact details or findings.
+- The web app checks a typed address with the same rules as 3.1 before saving it, and asks the service's `/v1/url-check` (DNS and address checks, no request to the website). The worker checks everything again before any request.
 
 # 4. Abuse Prevention
 
