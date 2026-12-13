@@ -10,7 +10,7 @@ Milestone M1 builds the bilingual shell and the base components. Several impleme
 
 ## Decision
 
-1. **Fonts are self-hosted** with `next/font/local` from the `@fontsource` packages (Inter variable, IBM Plex Sans Arabic 400–700, Arabic subset). Latin characters on Arabic pages use Inter.
+1. **Fonts are self-hosted** with `next/font/local` from the `@fontsource` packages (Inter variable, IBM Plex Sans Arabic 400–700, Arabic subset). Latin characters on Arabic pages use Inter. *(Changed by decision 0010: IBM Plex Sans Arabic keeps the 400 and 700 weights and is not preloaded.)*
 2. **Accessibility is tested with Playwright and axe** (`@axe-core/playwright`) against the production build, in both languages, on a desktop and a mobile viewport. Serious and critical WCAG 2.2 A/AA violations fail CI.
 3. **One functional color is added to the tokens:** Error `#B91C1C`, for validation and error messages only (contrast 6.5:1 on white). It is not a brand color.
 4. **Logo in code:** the Connected KT monogram as SVG (`apps/web/src/components/layout/logo.tsx`, files in `docs/brand/` and `apps/web/public/brand/`) next to the "Keep Track" wordmark set as live text in Inter. The monogram is a vector rebuild of the identity board (decision 0007). The `Logo` component is the only place to change.

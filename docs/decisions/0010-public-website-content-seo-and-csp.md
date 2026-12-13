@@ -17,6 +17,7 @@ Milestone M2 builds the public website: homepage, services, solutions, About, Co
 5. **SEO:** a new `SITE_URL` variable (https required outside local) for canonical URLs, hreflang alternates (`en`, `ar`, `x-default` → English), `sitemap.xml`, Open Graph and schema.org JSON-LD (Organization, WebSite, Service, Article; no address, phone or ratings). **Only `APP_ENV=production` is indexed**: local and staging send `noindex` and a `robots.txt` that disallows everything.
 6. **Content-Security-Policy with a per-request nonce** set in `src/proxy.ts` together with locale routing: `script-src 'self' 'nonce-…' 'strict-dynamic'`, `frame-ancestors 'none'`, `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, and `upgrade-insecure-requests` outside local. **Styles allow `'unsafe-inline'`**, because UI libraries set inline styles (for example the dialog's scroll lock); script injection stays blocked.
 7. **Every page is rendered per request** (the locale layout calls `connection()`): Next.js can add the nonce only at request time, and one build then serves staging and production with their own `SITE_URL` and `APP_ENV`.
+8. **Arabic font: two weights, not preloaded** (changes decision 0009): IBM Plex Sans Arabic keeps 400 and 700. English pages then download no Arabic font, and Arabic pages load half as much before their first paint.
 
 ## Alternatives Considered
 
@@ -31,7 +32,8 @@ Milestone M2 builds the public website: homepage, services, solutions, About, Co
 - End-to-end tests need a migrated and seeded database (`pnpm db:seed`); CI seeds before running them.
 - Before launch: the founder reviews all copy in both languages, real contact details replace the Contact placeholder, the legal texts are reviewed, and `SITE_URL` is set for production.
 - The Arabic service and solution names (GLOSSARY.md) are used in the draft Arabic copy and still need approval.
-- The Arabic font (four weights, about 180 KB) is not preloaded, so English pages no longer download it. Lighthouse mobile on 2026-12-13, measured locally on a slow machine (CPU benchmark about 650, below what Lighthouse's default throttling assumes): English homepage performance 77 to 84 (95 with calibrated CPU throttling), Arabic 80 to 85 (87 calibrated); accessibility and best practices 100; SEO 100 apart from the intended `noindex` outside production. The Arabic homepage still loads four font weights before its first paint; the 90 target is not yet confirmed on the Arabic page and must be re-measured on staging.
+- Fonts: the Arabic font is not preloaded, so English pages do not download it, and it keeps two weights (400 and 700; 500 is shown with 400 and 600 with 700), so an Arabic page loads about 90 KB of Arabic fonts instead of 180 KB before its first paint.
+- Lighthouse mobile on 2026-12-13, three runs per page, measured locally on a slow machine (CPU benchmark 690 to 960, below what Lighthouse's default throttling assumes): Arabic homepage performance 87 to 88 (first paint 1.7 s, LCP 3.4 s), English 78 to 85 (first paint 1.1 s, LCP 2.8 to 3.0 s); accessibility and best practices 100; SEO 100 apart from the intended `noindex` outside production. What remains is mostly React hydration (about 400 ms on this machine), the framework's baseline. The 90 target must be confirmed on staging.
 
 ## References
 
