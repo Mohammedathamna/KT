@@ -9,6 +9,7 @@ const valid = {
   ASSESSMENT_SERVICE_URL: "http://localhost:8000",
   ASSESSMENT_SERVICE_TOKEN: "a".repeat(32),
   ASSESSMENT_CALLBACK_SECRET: "b".repeat(32),
+  BETTER_AUTH_SECRET: "s".repeat(32),
 };
 
 describe("parseServerEnv", () => {
@@ -68,5 +69,28 @@ describe("parseServerEnv", () => {
     } catch (error) {
       expect(String(error)).not.toContain(secret);
     }
+  });
+
+  it("requires email and bot protection settings in production", () => {
+    const production = {
+      ...valid,
+      APP_ENV: "production",
+      SITE_URL: "https://keeptrack.example",
+      ASSESSMENT_CALLBACK_SECRET: "d".repeat(32),
+    };
+    expect(() => parseServerEnv(production)).toThrow(/SMTP_URL: required in production/);
+    const complete = {
+      ...production,
+      SMTP_URL: "smtp://mail.example:587",
+      LEAD_NOTIFICATION_TO: "team@keeptrack.example",
+      TURNSTILE_SITE_KEY: "site",
+      TURNSTILE_SECRET_KEY: "secret",
+    };
+    expect(parseServerEnv(complete).LEAD_NOTIFICATION_TO).toBe("team@keeptrack.example");
+  });
+
+  it("rejects half a Turnstile configuration and a short sign-in secret", () => {
+    expect(() => parseServerEnv({ ...valid, TURNSTILE_SITE_KEY: "site" })).toThrow(/set both or neither/);
+    expect(() => parseServerEnv({ ...valid, BETTER_AUTH_SECRET: "short" })).toThrow(/BETTER_AUTH_SECRET/);
   });
 });

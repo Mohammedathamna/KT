@@ -1,16 +1,14 @@
 import type { Metadata } from "next";
-import { NextIntlClientProvider } from "next-intl";
 import { getTranslations } from "next-intl/server";
 import { connection } from "next/server";
 import type { ReactNode } from "react";
+import { AppDocument } from "@/components/app-document";
 import { Footer, Header } from "@/components/layout";
 import { SkipLink } from "@/components/ui";
 import { resolveRouteLocale } from "@/i18n/locale";
-import { localeDirection, toLocale } from "@/i18n/routing";
-import { cn } from "@/lib/cn";
+import { toLocale } from "@/i18n/routing";
 import { getServerEnv } from "@/lib/env";
 import { isIndexable } from "@/lib/seo";
-import { inter, plexArabic } from "../fonts";
 
 interface LocaleLayoutProps {
   children: ReactNode;
@@ -43,17 +41,13 @@ export default async function LocaleLayout({ children, params }: LocaleLayoutPro
   const t = await getTranslations("common");
 
   return (
-    <html lang={locale} dir={localeDirection[locale]} className={cn(inter.variable, plexArabic.variable)}>
-      <body className={cn("flex min-h-screen flex-col bg-white text-navy antialiased", locale === "ar" ? "font-ar" : "font-en")}>
-        <NextIntlClientProvider>
-          <SkipLink label={t("skipToContent")} />
-          <Header />
-          <main id="main" tabIndex={-1} className="flex-1">
-            {children}
-          </main>
-          <Footer />
-        </NextIntlClientProvider>
-      </body>
-    </html>
+    <AppDocument locale={locale} className="bg-white">
+      <SkipLink label={t("skipToContent")} />
+      <Header />
+      <main id="main" tabIndex={-1} className="flex-1">
+        {children}
+      </main>
+      <Footer />
+    </AppDocument>
   );
 }

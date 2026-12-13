@@ -5,7 +5,8 @@ import { defineConfig, devices } from "@playwright/test";
  * End-to-end and accessibility tests (milestone M1 exit criterion: axe shows no serious issues).
  * Runs against the production build (`pnpm build` first).
  *
- * Pages under /work read the database: run migrations and `pnpm db:seed` first. Locally,
+ * Pages under /work read the database: run migrations and `pnpm db:seed` first. The admin tests
+ * create their own accounts (e2e/global-setup.ts) and need Redis for rate limits. Locally,
  * apps/web/.env is loaded (DATABASE_URL); CI sets the variables itself.
  *
  * Browser: CI installs Playwright's Chromium. Locally, set PLAYWRIGHT_CHANNEL to use a browser
@@ -16,6 +17,8 @@ const channel = process.env.PLAYWRIGHT_CHANNEL;
 
 export default defineConfig({
   testDir: "./e2e",
+  // Test accounts for the admin tests (local and CI databases only).
+  globalSetup: "./e2e/global-setup.ts",
   fullyParallel: true,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
@@ -28,7 +31,12 @@ export default defineConfig({
   },
   projects: [
     { name: "desktop", use: { ...devices["Desktop Chrome"], ...(channel ? { channel } : {}) } },
-    { name: "mobile", use: { ...devices["Pixel 7"], ...(channel ? { channel } : {}) } },
+    {
+      name: "mobile",
+      use: { ...devices["Pixel 7"], ...(channel ? { channel } : {}) },
+      // The admin tests share one account with two-factor setup: they run once, on desktop.
+      testIgnore: /admin\.spec\.ts/,
+    },
   ],
   webServer: {
     command: `pnpm start --port ${port} --hostname 127.0.0.1`,
@@ -44,6 +52,7 @@ export default defineConfig({
       ASSESSMENT_SERVICE_URL: process.env.ASSESSMENT_SERVICE_URL ?? "http://127.0.0.1:8000",
       ASSESSMENT_SERVICE_TOKEN: process.env.ASSESSMENT_SERVICE_TOKEN ?? "e2e-token-e2e-token-e2e-token-e2e-token",
       ASSESSMENT_CALLBACK_SECRET: process.env.ASSESSMENT_CALLBACK_SECRET ?? "e2e-callback-e2e-callback-e2e-callback",
+      BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET ?? "e2e-auth-e2e-auth-e2e-auth-e2e-auth-e2e",
     },
   },
 });

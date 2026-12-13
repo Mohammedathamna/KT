@@ -1,6 +1,7 @@
 // Keep Track application schema.
 // Prisma is the only owner of this schema (decision 0003). See docs/DATABASE.md.
-// M0: identity and audit tables. M2: content tables. Other modules add theirs later.
+// M0: identity and audit tables. M2: content tables. M3: sign-in (Better Auth, decision 0011)
+// and CRM tables. Other modules add theirs later.
 
 generator client {
   provider     = "prisma-client"
@@ -33,28 +34,32 @@ enum OrganizationRole {
   MEMBER
 }
 
+/// Better Auth reads and writes this table (decision 0011). The password hash lives on the
+/// "credential" Account and the TOTP secret in TwoFactor, both managed by Better Auth.
 model User {
-  id              String        @id @default(uuid(7)) @db.Uuid
+  id               String        @id @default(uuid(7)) @db.Uuid
   /// Stored lowercase.
-  email           String        @unique
-  name            String?
-  locale          Locale        @default(en)
-  platformRole    PlatformRole?
-  /// argon2id hash. Required for platform roles (enforced in the identity module).
-  passwordHash    String?
-  /// Encrypted TOTP secret. Required for platform roles.
-  twoFactorSecret String?
-  emailVerifiedAt DateTime?
-  lastLoginAt     DateTime?
-  disabledAt      DateTime?
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
+  email            String        @unique
+  name             String
+  emailVerified    Boolean       @default(false)
+  image            String?
+  locale           Locale        @default(en)
+  platformRole     PlatformRole?
+  /// Better Auth two-factor plugin. Required for platform roles (identity module policy).
+  twoFactorEnabled Boolean       @default(false)
+  lastLoginAt      DateTime?
+  disabledAt       DateTime?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
 
-  permissions StaffPermission[]
-  memberships OrganizationMember[]
-  sessions    Session[]
-  accounts    Account[]
-  auditLogs   AuditLog[]
+  permissions   StaffPermission[]
+  memberships   OrganizationMember[]
+  sessions      Session[]
+  accounts      Account[]
+  twoFactors    TwoFactor[]
+  auditLogs     AuditLog[]
+  assignedLeads Lead[]               @relation("LeadAssignee")
+  activities    Activity[]
 
   @@index([platformRole])
 }
@@ -103,47 +108,74 @@ model OrganizationMember {
   @@index([organizationId])
 }
 
-// Session, Account and VerificationToken follow the shape Auth.js expects (milestone M3).
+// Session, Account, Verification and TwoFactor follow the shape Better Auth expects
+// (decision 0011). Sessions are stored in the database so they can be listed and revoked.
 
 model Session {
-  id           String   @id @default(uuid(7)) @db.Uuid
-  sessionToken String   @unique
-  userId       String   @db.Uuid
-  expires      DateTime
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  id        String   @id @default(uuid(7)) @db.Uuid
+  /// Random session token (the cookie holds it, signed).
+  token     String   @unique
+  userId    String   @db.Uuid
+  expiresAt DateTime
+  ipAddress String?
+  userAgent String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
 }
 
+/// Sign-in methods of a user. providerId "credential" holds the argon2id password hash.
 model Account {
-  id                String  @id @default(uuid(7)) @db.Uuid
-  userId            String  @db.Uuid
-  type              String
-  provider          String
-  providerAccountId String
-  refresh_token     String?
-  access_token      String?
-  expires_at        Int?
-  token_type        String?
-  scope             String?
-  id_token          String?
-  session_state     String?
+  id                    String    @id @default(uuid(7)) @db.Uuid
+  userId                String    @db.Uuid
+  accountId             String
+  providerId            String
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  /// argon2id hash (credential accounts only).
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
-  @@unique([provider, providerAccountId])
+  @@unique([providerId, accountId])
   @@index([userId])
 }
 
-model VerificationToken {
+/// Short-lived tokens (password reset, email verification, magic links later).
+model Verification {
+  id         String   @id @default(uuid(7)) @db.Uuid
   identifier String
-  token      String   @unique
-  expires    DateTime
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
 
-  @@unique([identifier, token])
+  @@index([identifier])
+}
+
+/// TOTP secret (encrypted by Better Auth) and hashed backup codes.
+model TwoFactor {
+  id                      String    @id @default(uuid(7)) @db.Uuid
+  userId                  String    @db.Uuid
+  secret                  String
+  backupCodes             String
+  verified                Boolean   @default(true)
+  failedVerificationCount Int       @default(0)
+  lockedUntil             DateTime?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([secret])
 }
 
 /// Append-only. The application's database role must not have UPDATE or DELETE on this table
@@ -261,4 +293,108 @@ model InsightPostTranslation {
 
   @@unique([locale, slug])
   @@unique([postId, locale])
+}
+
+// ---------------------------------------------------------------------------
+// CRM (docs/DATABASE.md section 4.2). Milestone M3: leads from the public forms,
+// managed in the admin. Platform data owned by Keep Track (no organizationId).
+// ---------------------------------------------------------------------------
+
+enum LeadStatus {
+  NEW
+  ASSESSMENT_PENDING
+  ASSESSMENT_COMPLETED
+  CONTACTED
+  QUALIFIED
+  PROPOSAL_SENT
+  NEGOTIATION
+  WON
+  LOST
+}
+
+enum LeadSource {
+  ASSESSMENT_FORM
+  CONTACT_FORM
+  CONSULTATION
+  REFERRAL
+  MANUAL
+  OTHER
+}
+
+enum BusinessType {
+  ECOMMERCE
+  SERVICE_BUSINESS
+  OTHER
+}
+
+enum ActivityType {
+  NOTE
+  EMAIL
+  CALL
+  MEETING
+  STATUS_CHANGE
+  SYSTEM
+}
+
+model Lead {
+  id             String       @id @default(uuid(7)) @db.Uuid
+  status         LeadStatus   @default(NEW)
+  source         LeadSource
+  businessName   String?
+  businessType   BusinessType @default(OTHER)
+  /// As entered on the form (free text); an ISO 3166-1 code when known.
+  country        String?
+  locale         Locale       @default(en)
+  /// What the visitor wants to achieve (the form's message).
+  objective      String?
+  assignedToId   String?      @db.Uuid
+  lostReason     String?
+  nextFollowUpAt DateTime?
+  /// When the visitor accepted the privacy notice.
+  consentAt      DateTime
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  assignedTo User?      @relation("LeadAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  contacts   Contact[]
+  activities Activity[]
+
+  @@index([status, createdAt])
+  @@index([assignedToId])
+  @@index([nextFollowUpAt])
+}
+
+model Contact {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  leadId    String   @db.Uuid
+  name      String
+  /// Stored lowercase.
+  email     String
+  phone     String?
+  role      String?
+  isPrimary Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  lead Lead @relation(fields: [leadId], references: [id], onDelete: Cascade)
+
+  @@index([leadId])
+  @@index([email])
+}
+
+/// History of a lead, newest last. Status changes are also in the audit log.
+model Activity {
+  id         String       @id @default(uuid(7)) @db.Uuid
+  leadId     String       @db.Uuid
+  type       ActivityType
+  body       String
+  /// Null for system entries (for example "lead created from the contact form").
+  authorId   String?      @db.Uuid
+  metadata   Json         @default("{}")
+  occurredAt DateTime     @default(now())
+
+  lead   Lead  @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  author User? @relation(fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([leadId, occurredAt])
 }

@@ -73,8 +73,9 @@ Only the main fields are listed. Types follow Prisma.
 | name | string | |
 | locale | enum `en \| ar` | preferred language |
 | platformRole | enum `SUPER_ADMIN \| STAFF` nullable | null = not part of the Keep Track team |
-| passwordHash | string nullable | argon2id; required for platform roles |
-| twoFactorSecret | string nullable | encrypted; required for platform roles |
+| emailVerified | boolean | |
+| image | string nullable | |
+| twoFactorEnabled | boolean | true once TOTP is confirmed; required for platform roles to open /admin |
 | lastLoginAt | datetime nullable | |
 | disabledAt | datetime nullable | |
 
@@ -92,7 +93,7 @@ Only the main fields are listed. Types follow Prisma.
 
 **OrganizationMember** — `userId`, `organizationId`, `role` (`OWNER \| MEMBER`), unique on (userId, organizationId).
 
-**Session, Account, VerificationToken** — as required by Auth.js.
+**Session, Account, Verification, TwoFactor** — as required by Better Auth (decision 0011). The password (argon2id) is on the `Account` with `providerId = "credential"`, not on the User. `TwoFactor` holds the TOTP secret and the backup codes, both encrypted with `BETTER_AUTH_SECRET`. Session tokens are stored and sent only in an `HttpOnly` cookie.
 
 ## 4.2 CRM
 
@@ -104,9 +105,9 @@ Only the main fields are listed. Types follow Prisma.
 | source | enum | ASSESSMENT_FORM, CONTACT_FORM, CONSULTATION, REFERRAL, MANUAL, OTHER |
 | businessName | string nullable | |
 | businessType | enum | ECOMMERCE, SERVICE_BUSINESS, OTHER |
-| country | string | |
+| country | string nullable | optional on the contact form (decision 0011) |
 | locale | enum | |
-| objective | text nullable | optional field from the form |
+| objective | text nullable | the visitor's message |
 | assignedToId | uuid nullable | User with a platform role |
 | lostReason | string nullable | |
 | nextFollowUpAt | datetime nullable | for reminders |
@@ -114,7 +115,7 @@ Only the main fields are listed. Types follow Prisma.
 
 **Contact** — person at a lead: `name`, `email`, `phone` (nullable), `role`, `isPrimary`.
 
-**Activity** — history of a lead: `type` (NOTE, EMAIL, CALL, MEETING, STATUS_CHANGE, SYSTEM), `body`, `authorId`, `occurredAt`.
+**Activity** — history of a lead: `type` (NOTE, EMAIL, CALL, MEETING, STATUS_CHANGE, SYSTEM), `body`, `metadata` (json, for example `{from, to}` of a status change), `authorId`, `occurredAt`. A lead is created with a SYSTEM activity; every status change adds a STATUS_CHANGE activity and an audit log entry in the same transaction.
 
 ## 4.3 Websites and Assessments
 

@@ -5,10 +5,11 @@ import { logger } from "@/lib/logger";
 import { jobNames, queueNames } from "@/lib/queues";
 import { createRedisConnection } from "@/lib/redis";
 import { sentryPrivacyOptions } from "@/lib/sentry";
+import { processNotificationJob } from "@/modules/notifications";
 
 /**
- * Web app background worker (BullMQ). Runs AI reports and emails from milestone M5.
- * In M0 it only proves the queue works with a heartbeat job every minute.
+ * Web app background worker (BullMQ): a heartbeat job every minute (M0) and emails to the
+ * team (M3, decision 0011). AI reports follow in M5.
  */
 
 const log = logger.child({ component: "worker" });
@@ -40,16 +41,24 @@ async function main(): Promise<void> {
     { connection, concurrency: 1 },
   );
 
-  worker.on("failed", (job, error) => {
-    log.error({ jobId: job?.id, jobName: job?.name, err: error }, "job failed");
-    Sentry.captureException(error);
+  const notificationWorker = new Worker(queueNames.notifications, processNotificationJob, {
+    connection,
+    concurrency: 2,
   });
 
-  log.info({ queues: [queueNames.system] }, "worker started");
+  for (const each of [worker, notificationWorker]) {
+    each.on("failed", (job, error) => {
+      log.error({ jobId: job?.id, jobName: job?.name, err: error }, "job failed");
+      Sentry.captureException(error);
+    });
+  }
+
+  log.info({ queues: [queueNames.system, queueNames.notifications] }, "worker started");
 
   const shutdown = async (signal: string): Promise<void> => {
     log.info({ signal }, "worker shutting down");
     await worker.close();
+    await notificationWorker.close();
     await systemQueue.close();
     await connection.quit();
     process.exit(0);

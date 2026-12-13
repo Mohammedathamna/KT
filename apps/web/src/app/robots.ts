@@ -11,7 +11,8 @@ export default function robots(): MetadataRoute.Robots {
     return { rules: { userAgent: "*", disallow: "/" } };
   }
   return {
-    rules: { userAgent: "*", allow: "/", disallow: ["/api/"] },
+    // /admin and /login also send X-Robots-Tag: noindex (src/proxy.ts).
+    rules: { userAgent: "*", allow: "/", disallow: ["/api/", "/admin", "/login"] },
     sitemap: `${getServerEnv().SITE_URL}/sitemap.xml`,
   };
 }

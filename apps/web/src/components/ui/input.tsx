@@ -5,9 +5,9 @@ interface InputProps extends Omit<ComponentProps<"input">, "id"> {
   /** Visible label. Every field has one (no placeholder-only fields). */
   label: string;
   /** Help text shown under the field. */
-  hint?: string;
+  hint?: string | undefined;
   /** Validation message. When set, the field is marked invalid for assistive technology. */
-  error?: string;
+  error?: string | undefined;
 }
 
 /** Text input with a visible label, optional hint and accessible error message. */

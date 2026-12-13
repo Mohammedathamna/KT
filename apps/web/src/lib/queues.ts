@@ -5,6 +5,8 @@
 export const queueNames = {
   /** Internal maintenance jobs (heartbeat, cleanup). */
   system: "system",
+  /** Emails to the team and customers (notifications module, decision 0011). */
+  notifications: "notifications",
 } as const;
 
 export type QueueName = (typeof queueNames)[keyof typeof queueNames];

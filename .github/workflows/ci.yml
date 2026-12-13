@@ -34,6 +34,7 @@ jobs:
       ASSESSMENT_SERVICE_URL: http://localhost:8000
       ASSESSMENT_SERVICE_TOKEN: ci-token-ci-token-ci-token-ci-token-ci
       ASSESSMENT_CALLBACK_SECRET: ci-callback-ci-callback-ci-callback-ci
+      BETTER_AUTH_SECRET: ci-auth-ci-auth-ci-auth-ci-auth-ci-auth
       NEXT_TELEMETRY_DISABLED: "1"
     steps:
       - uses: actions/checkout@v5

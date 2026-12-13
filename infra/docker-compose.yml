@@ -46,6 +46,16 @@ services:
       retries: 10
     networks: [web]
 
+  # Local email inbox (decision 0011): catches every email; nothing is delivered outside.
+  # Web interface: http://localhost:8025
+  mailpit:
+    restart: unless-stopped
+    image: axllent/mailpit:v1.29
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+    networks: [web]
+
   redis-assessment:
     restart: unless-stopped
     image: redis:7-alpine
@@ -75,6 +85,10 @@ services:
       ASSESSMENT_SERVICE_TOKEN: ${ASSESSMENT_SERVICE_TOKEN:?set ASSESSMENT_SERVICE_TOKEN in .env}
       ASSESSMENT_CALLBACK_SECRET: ${ASSESSMENT_CALLBACK_SECRET:?set ASSESSMENT_CALLBACK_SECRET in .env}
       SENTRY_DSN: ${SENTRY_DSN:-}
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET in .env}
+      SMTP_URL: smtp://mailpit:1025
+      EMAIL_FROM: Keep Track <no-reply@keeptrack.localhost>
+      LEAD_NOTIFICATION_TO: team@keeptrack.localhost
     depends_on:
       postgres:
         condition: service_healthy

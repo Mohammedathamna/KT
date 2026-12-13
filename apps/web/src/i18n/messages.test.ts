@@ -9,8 +9,12 @@ function keysOf(value: unknown, prefix = ""): string[] {
 }
 
 /** ICU placeholders such as {year} used in a message. */
+/**
+ * Argument names: "{name}" and "{count, plural, ...}". Plural branches such as "{No leads}"
+ * are text, not arguments, and differ between languages (Arabic has more plural forms).
+ */
 function placeholders(message: string): string[] {
-  return [...message.matchAll(/\{(\w+)/g)].map((match) => match[1] ?? "").sort();
+  return [...new Set([...message.matchAll(/\{\s*([A-Za-z_]\w*)\s*[,}]/g)].map((match) => match[1] ?? ""))].sort();
 }
 
 function valueAt(catalog: unknown, path: string): unknown {

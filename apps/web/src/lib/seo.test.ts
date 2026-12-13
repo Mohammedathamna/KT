@@ -8,6 +8,11 @@ const baseEnv = {
   ASSESSMENT_SERVICE_URL: "http://localhost:8000",
   ASSESSMENT_SERVICE_TOKEN: "a".repeat(32),
   ASSESSMENT_CALLBACK_SECRET: "b".repeat(32),
+  BETTER_AUTH_SECRET: "s".repeat(32),
+  SMTP_URL: "smtp://mail.example:587",
+  LEAD_NOTIFICATION_TO: "team@keeptrack.example",
+  TURNSTILE_SITE_KEY: "site",
+  TURNSTILE_SECRET_KEY: "secret",
 };
 
 async function loadSeo(env: Record<string, string> = {}) {

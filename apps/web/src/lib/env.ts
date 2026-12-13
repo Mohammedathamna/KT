@@ -16,6 +16,16 @@ const optionalUrl = z
   .transform((value) => (value ? value : undefined))
   .pipe(z.url().optional());
 
+/** Optional string; an empty string counts as "not set". */
+const optionalString = z
+  .string()
+  .trim()
+  .optional()
+  .transform((value) => (value ? value : undefined));
+
+/** Optional email address; an empty string counts as "not set". */
+const optionalEmail = optionalString.pipe(z.email().optional());
+
 export const serverEnvSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   APP_ENV: z.enum(["local", "staging", "production"]).default("local"),
@@ -45,6 +55,22 @@ export const serverEnvSchema = z.object({
   ASSESSMENT_CALLBACK_SECRET: z.string().min(32, "ASSESSMENT_CALLBACK_SECRET must be at least 32 characters"),
 
   SENTRY_DSN: optionalUrl,
+
+  /** Signs session cookies and encrypts TOTP secrets (Better Auth, decision 0011). */
+  BETTER_AUTH_SECRET: z.string().min(32, "BETTER_AUTH_SECRET must be at least 32 characters"),
+
+  /**
+   * Outgoing email (decision 0011). Locally smtp://localhost:1025 (Mailpit, nothing leaves the
+   * computer). When not set, emails are only logged (without their content). Required in production.
+   */
+  SMTP_URL: optionalUrl,
+  EMAIL_FROM: z.string().trim().min(3).default("Keep Track <no-reply@keeptrack.localhost>"),
+  /** Team address that receives new-lead notifications. */
+  LEAD_NOTIFICATION_TO: optionalEmail,
+
+  /** Cloudflare Turnstile on public forms. Optional locally, required in production. */
+  TURNSTILE_SITE_KEY: optionalString,
+  TURNSTILE_SECRET_KEY: optionalString,
 });
 
 export type ServerEnv = z.infer<typeof serverEnvSchema>;
@@ -72,6 +98,17 @@ export function parseServerEnv(source: Record<string, string | undefined>): Serv
     throw new EnvValidationError([
       "ASSESSMENT_CALLBACK_SECRET: must differ from ASSESSMENT_SERVICE_TOKEN (one secret per direction)",
     ]);
+  }
+  if (env.APP_ENV === "production") {
+    const missing = (["SMTP_URL", "LEAD_NOTIFICATION_TO", "TURNSTILE_SITE_KEY", "TURNSTILE_SECRET_KEY"] as const).filter(
+      (name) => !env[name],
+    );
+    if (missing.length > 0) {
+      throw new EnvValidationError(missing.map((name) => `${name}: required in production`));
+    }
+  }
+  if (Boolean(env.TURNSTILE_SITE_KEY) !== Boolean(env.TURNSTILE_SECRET_KEY)) {
+    throw new EnvValidationError(["TURNSTILE_SITE_KEY / TURNSTILE_SECRET_KEY: set both or neither"]);
   }
   return env;
 }

@@ -246,7 +246,9 @@ Two independent levels:
 | Organization (customers, later agencies) | OWNER, MEMBER | Only their organization's data. Used in /portal. |
 
 - A user can have a platform role, organization memberships, or both.
-- Authentication: Auth.js with database sessions. Email and password with mandatory two-factor authentication for platform roles. Magic link sign-in for customers.
+- Authentication (since M3, decision 0011): Better Auth with database sessions, through server actions only (no public `/api/auth` route). Email and password with mandatory two-factor authentication (TOTP, plus backup codes) for platform roles. Magic link sign-in for customers comes with the portal.
+- `/login` and `/admin` are outside the language paths: they have their own root layouts (`app/login`, `app/admin`), take the language from the `NEXT_LOCALE` cookie (the same one the website sets) and are never indexed. Every admin page and server action checks access itself (`requireAdminPage`, `requireAdminAction` in the identity module): the layout is not the authorization boundary.
+- Email to the team (since M3): the notifications module puts a job on the `notifications` queue; the web worker sends it by SMTP (Mailpit locally, provider chosen before launch). Emails link to the admin and carry no visitor contact details.
 - Authorization runs on the server in each module's `policies.ts`. Hiding a button in the UI is not authorization.
 
 # 9. Internationalization
@@ -258,7 +260,7 @@ Two independent levels:
 - Fonts: Inter (English), IBM Plex Sans Arabic (Arabic), loaded through next/font.
 - Assessment reports are generated in the language the visitor selected.
 - Code: `apps/web/src/i18n/` (routing, navigation helpers, message loading), `apps/web/src/proxy.ts` (Content-Security-Policy nonce and locale redirects; Next.js 16 calls middleware "proxy"; API routes and files are excluded), `apps/web/messages/en.json` and `ar.json` (a unit test keeps their keys and placeholders identical). Pages live under `app/[locale]/`.
-- Use the `Link`, `redirect` and `usePathname` from `@/i18n/navigation`, never `next/link` directly, so the locale is kept.
+- Use the `Link`, `redirect` and `usePathname` from `@/i18n/navigation`, never `next/link` directly, so the locale is kept. The exception is `/login` and `/admin` (no locale in the path), which use `next/link` and `next/navigation`.
 
 ## 9.1 SEO (milestone M2, decision 0010)
 

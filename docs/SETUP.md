@@ -47,6 +47,8 @@ Then edit the three files:
 - Put the first in `ASSESSMENT_SERVICE_TOKEN` (root and web) and `SERVICE_TOKEN` (assessment service).
 - Put the second in `ASSESSMENT_CALLBACK_SECRET` (root and web) and `CALLBACK_SECRET` (assessment service).
 - Choose a database password and use it in `POSTGRES_PASSWORD` (root) and in `DATABASE_URL` (web).
+- Generate a third secret for `BETTER_AUTH_SECRET` (root and web). It encrypts the two-factor secrets: changing it later locks every team member out of two-factor sign-in.
+- Locally, emails go to Mailpit (`SMTP_URL=smtp://localhost:1025`, already in the example). Turnstile keys stay empty locally; the forms then rely on the honeypot and rate limits.
 
 # 3. Create the First Database Migration (once)
 
@@ -66,6 +68,8 @@ pnpm --filter @keep-track/web db:migrate
 pnpm --filter @keep-track/web db:seed
 ```
 
+To create the first SUPER_ADMIN, set `SEED_SUPER_ADMIN_EMAIL`, `SEED_SUPER_ADMIN_NAME` and `SEED_SUPER_ADMIN_PASSWORD` (at least 12 characters) in `apps/web/.env` and run the seed again. An existing account is never changed. Sign in at http://localhost:3000/login; the first sign-in asks you to set up two-factor authentication with an authenticator app. Then delete the password line from `.env`.
+
 # 4. Running the Project
 
 ## Option A — Everything in Docker
@@ -79,7 +83,7 @@ This starts PostgreSQL, two Redis instances, runs migrations, then starts the we
 ## Option B — Infrastructure in Docker, apps on your computer (faster for development)
 
 ```powershell
-docker compose -f infra/docker-compose.yml --env-file .env up -d postgres redis redis-assessment
+docker compose -f infra/docker-compose.yml --env-file .env up -d postgres redis redis-assessment mailpit
 pnpm --filter @keep-track/web db:deploy
 ```
 
@@ -87,7 +91,7 @@ Then, each in its own terminal:
 
 ```powershell
 pnpm dev                                             # web app        → http://localhost:3000
-pnpm --filter @keep-track/web dev:worker             # web worker
+pnpm --filter @keep-track/web dev:worker             # web worker (sends emails; reads apps/web/.env)
 cd apps/assessment-service; uv run uvicorn app.main:get_app --factory --reload --port 8000
 cd apps/assessment-service; uv run arq app.worker.WorkerSettings
 ```
@@ -102,6 +106,8 @@ cd apps/assessment-service; uv run arq app.worker.WorkerSettings
 | http://localhost:8000/health | `{"status":"ok", ...}` |
 | http://localhost:8000/health/ready | `"status":"ok"` with the redis check |
 | http://localhost:8000/docs | API documentation (local only) |
+| http://localhost:3000/login | Admin sign-in |
+| http://localhost:8025 | Mailpit: every email the app sends locally (nothing leaves your computer) |
 
 All ports are bound to `127.0.0.1`, so they are not reachable from other devices on your network.
 
@@ -136,7 +142,7 @@ $env:PLAYWRIGHT_CHANNEL = "msedge"   # or "chrome"; leave unset after `pnpm exec
 pnpm test:e2e
 ```
 
-The tests start the app on port 3100. If a test fails, the report is in `apps/web/playwright-report/` (open it with `pnpm exec playwright show-report`).
+The admin tests create two test accounts (`e2e/fixtures/users.ts`, only when `APP_ENV` is local) and need Redis. The tests start the app on port 3100. If a test fails, the report is in `apps/web/playwright-report/` (open it with `pnpm exec playwright show-report`).
 
 # 6. Project Layout
 
@@ -173,6 +179,8 @@ infra/                       Dockerfiles and docker-compose
 | Port already in use | Another program uses 3000, 5432, 6379, 6380 or 8000. Stop it or change the port mapping in `infra/docker-compose.yml`. |
 | Prisma errors about a missing client | Run `pnpm --filter @keep-track/web db:generate`. |
 | `pnpm` not found | Run `corepack enable`. |
+| No email arrives in Mailpit | The web worker is not running, or Mailpit is not started (`docker compose ... up -d mailpit`). |
+| "Too many attempts" on the sign-in page | The sign-in limit (5 per 15 minutes) was reached. Wait, or locally delete the `rl:signin:*` keys in Redis. |
 | Our Work is empty or `/en/work/...` is 404 | Seed the database: `pnpm --filter @keep-track/web db:seed`. |
 | "SITE_URL: must be an https:// address outside local" | Set `SITE_URL` to the website's public https address for staging and production. |
 | Scripts blocked by "Content Security Policy" in the browser console | Inline scripts need the nonce. Use Next.js `<Script>` or the `JsonLd` component, never a hand-written inline script. |

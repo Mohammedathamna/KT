@@ -78,9 +78,9 @@ A dedicated test suite covers: private IPs, IPv6 forms, decimal and octal IP not
 | Sign-in attempts | 5 per 15 minutes per account and per IP, then a delay |
 | Global assessment concurrency | Fixed number of workers; queue length limit |
 
-- Bot protection on public forms (Cloudflare Turnstile or similar, privacy-friendly).
+- Bot protection on public forms (since M3, decision 0011): a hidden honeypot field and the per-IP limit always; Cloudflare Turnstile when its keys are set (required in production), verified on the server and failing closed.
 - A blocklist of hosts that asked not to be scanned is checked before every assessment.
-- Rate limits are stored in Redis and apply to the web app and the assessment service.
+- Rate limits are stored in Redis and apply to the web app and the assessment service. In the web app they fail open (an unavailable Redis is logged, not a lockout) because Better Auth's account lockout (5 failed attempts, 15 minutes) still protects sign-in. The per-account key is a hash of the email, so Redis never holds addresses. The client address is the first `X-Forwarded-For` entry, which the reverse proxy in front of the app must set (M7).
 
 ## 4.1 What the assessment does and does not do
 
@@ -92,8 +92,9 @@ Anything beyond this list requires written authorization from the website owner,
 
 # 5. Authentication and Sessions
 
-- Passwords: argon2id; minimum 12 characters; checked against known breached passwords.
-- Two-factor authentication (TOTP) is mandatory for SUPER_ADMIN and STAFF.
+- Library: Better Auth (decision 0011), called from server actions only.
+- Passwords: argon2id; minimum 12 characters; checked against known breached passwords outside local development.
+- Two-factor authentication (TOTP) is mandatory for SUPER_ADMIN and STAFF: until it is set up, a team member can only reach the setup page. Ten single-use backup codes are shown once; the secret and the codes are stored encrypted.
 - Customers sign in by magic link (single use, expires in 15 minutes).
 - Sessions: database sessions, `HttpOnly`, `Secure`, `SameSite=Lax` cookies. Admin sessions expire after 8 hours of inactivity.
 - Role or permission changes end the user's other sessions.
@@ -134,16 +135,16 @@ Anything beyond this list requires written authorization from the website owner,
 
 # 10. Web Application Security
 
-- Input validation with Zod on every server entry point; output escaped by React (no `dangerouslySetInnerHTML` except for sanitized content from the CMS).
+- Input validation with Zod on every server entry point; output escaped by React (no `dangerouslySetInnerHTML` except for sanitized content from the CMS, JSON-LD, and the two-factor QR code, an SVG the server draws from its own TOTP address).
 - CSRF: Next.js server actions with origin checks; `SameSite` cookies.
 - Security headers: Content-Security-Policy (with nonces), Strict-Transport-Security, X-Content-Type-Options, Referrer-Policy, Permissions-Policy, frame-ancestors 'none'.
-- Content-Security-Policy (since M2, decision 0010): a fresh nonce per request in `apps/web/src/proxy.ts`; `script-src 'self' 'nonce-…' 'strict-dynamic'` (no `'unsafe-inline'`, no `'unsafe-eval'` in production), `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, `frame-ancestors 'none'`, `upgrade-insecure-requests` outside local. Styles allow `'unsafe-inline'` because UI libraries set inline styles. JSON-LD is the only `dangerouslySetInnerHTML`: its JSON escapes `<`, so it cannot close the script element.
+- Content-Security-Policy (since M2, decision 0010): a fresh nonce per request in `apps/web/src/proxy.ts`; `script-src 'self' 'nonce-…' 'strict-dynamic'` (no `'unsafe-inline'`, no `'unsafe-eval'` in production), `object-src 'none'`, `base-uri 'self'`, `form-action 'self'`, `frame-ancestors 'none'`, `upgrade-insecure-requests` outside local, and `frame-src https://challenges.cloudflare.com` for Turnstile (M3). Styles allow `'unsafe-inline'` because UI libraries set inline styles. JSON-LD is the only `dangerouslySetInnerHTML`: its JSON escapes `<`, so it cannot close the script element.
 - File uploads (deliverables, images): type and size checks, stored in object storage with private access and signed URLs, never served from the app domain as HTML.
 - Dependencies: Dependabot (npm and pip), lockfiles committed, CI fails on known critical vulnerabilities.
 
 # 11. Logging and Monitoring
 
-- Audit log (DATABASE.md 4.7) records at least: sign-ins of platform users, role and permission changes, lead status changes, report approval and sending, data exports, deletion of records, changes to case studies and services, and access granted to customer organizations.
+- Audit log (DATABASE.md 4.7) records at least (M3 records sign-ins, two-factor setup, lead creation, status, assignment and follow-up changes): sign-ins of platform users, role and permission changes, lead status changes, report approval and sending, data exports, deletion of records, changes to case studies and services, and access granted to customer organizations.
 - Application logs are structured JSON with a request ID across both services. Passwords, tokens, secrets, full report contents and personal data are never logged.
 - Sentry in both apps, with personal data scrubbing enabled.
 - Alerts: repeated SSRF blocks from one source, failed sign-in bursts, callback signature failures, queue backlog, error rate increases.

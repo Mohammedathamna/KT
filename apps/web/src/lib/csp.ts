@@ -26,6 +26,8 @@ export function buildContentSecurityPolicy({ nonce, isDevelopment, upgradeInsecu
     "img-src 'self' data: blob:",
     "font-src 'self'",
     "connect-src 'self'",
+    // Cloudflare Turnstile on public forms runs in its own frame (decision 0011).
+    "frame-src https://challenges.cloudflare.com",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",

@@ -6,12 +6,15 @@ import { defineRouting } from "next-intl/routing";
  * - English is the default. "/" redirects to /ar only when the browser prefers Arabic.
  * - A manual language choice is stored in a cookie for one year and wins over the browser.
  */
+/** Remembers the chosen language (website and admin). */
+export const LOCALE_COOKIE = "NEXT_LOCALE";
+
 export const routing = defineRouting({
   locales: ["en", "ar"],
   defaultLocale: "en",
   localePrefix: "always",
   localeCookie: {
-    name: "NEXT_LOCALE",
+    name: LOCALE_COOKIE,
     maxAge: 60 * 60 * 24 * 365,
     sameSite: "lax",
   },

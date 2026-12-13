@@ -12,3 +12,11 @@ export function createRedisConnection(options: { forWorker?: boolean } = {}): Re
     lazyConnect: false,
   });
 }
+
+const globalForRedis = globalThis as unknown as { redis?: Redis };
+
+/** Shared connection of the web server process (rate limits, queue producers). */
+export function getRedis(): Redis {
+  globalForRedis.redis ??= createRedisConnection();
+  return globalForRedis.redis;
+}

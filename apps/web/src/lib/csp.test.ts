@@ -17,6 +17,10 @@ describe("buildContentSecurityPolicy", () => {
     expect(production).toContain("upgrade-insecure-requests");
   });
 
+  it("allows frames only from Cloudflare Turnstile", () => {
+    expect(production).toContain("frame-src https://challenges.cloudflare.com");
+  });
+
   it("adds eval only in development and skips the https upgrade locally", () => {
     const development = buildContentSecurityPolicy({ nonce: "n", isDevelopment: true, upgradeInsecureRequests: false });
     expect(development).toContain("'unsafe-eval'");

@@ -470,8 +470,8 @@
     "intro": "Tell us about your business and what you want your website to achieve. The best place to start is a website assessment.",
     "assessmentTitle": "Start with an assessment",
     "assessmentBody": "Share your website address and we will show you what is holding it back.",
-    "formTitle": "Send us a message",
-    "formSoon": "Our contact form is being prepared and will be available here soon."
+    "formTitle": "Talk to us",
+    "formIntro": "Choose what you need and we will reply by email."
   },
   "work": {
     "meta": {
@@ -566,6 +566,223 @@
           "title": "Changes",
           "body": "We may update these terms. The date at the top shows the latest version."
         }
+      }
+    }
+  },
+  "contactForm": {
+    "requestType": "What do you need?",
+    "requestTypes": {
+      "consultation": "Request a consultation",
+      "message": "Send a message"
+    },
+    "name": "Your name",
+    "email": "Business email",
+    "phone": "Phone (optional)",
+    "phoneHint": "Include the country code, for example +971.",
+    "businessName": "Business name (optional)",
+    "businessType": "Type of business",
+    "businessTypes": {
+      "ECOMMERCE": "E-commerce",
+      "SERVICE_BUSINESS": "Service business",
+      "OTHER": "Other"
+    },
+    "country": "Country (optional)",
+    "message": "How can we help?",
+    "messageHint": "Tell us about your website and what you want to achieve (at least 10 characters).",
+    "consent": "I agree that Keep Track stores these details to reply to me, as described in the <link>privacy policy</link>.",
+    "submit": "Send",
+    "sending": "Sending…",
+    "sent": {
+      "title": "Thank you. Your message has arrived.",
+      "body": "We will reply by email."
+    },
+    "errors": {
+      "summary": "Please check the highlighted fields.",
+      "name": "Enter your name (2 to 120 characters).",
+      "email": "Enter a valid email address.",
+      "phone": "Enter a valid phone number, or leave it empty.",
+      "businessName": "Use at most 160 characters.",
+      "businessType": "Choose the type of business.",
+      "country": "Use at most 80 characters.",
+      "message": "Write at least 10 characters (at most 4,000).",
+      "consent": "Please agree to the privacy policy so we can reply.",
+      "requestType": "Choose what you need.",
+      "rateLimited": "Too many messages were sent from your network. Please try again in an hour.",
+      "botCheck": "We could not confirm that you are not a robot. Please try again.",
+      "error": "Something went wrong and your message was not sent. Please try again."
+    },
+    "honeypot": "Leave this field empty"
+  },
+  "auth": {
+    "meta": {
+      "title": "Sign in"
+    },
+    "title": "Sign in to Keep Track",
+    "intro": "For the Keep Track team.",
+    "email": "Email",
+    "password": "Password",
+    "submit": "Sign in",
+    "submitting": "Signing in…",
+    "errors": {
+      "invalid": "The email or password is not correct.",
+      "rateLimited": "Too many attempts. Please wait 15 minutes and try again.",
+      "noAccess": "This account cannot use the admin.",
+      "error": "Sign-in failed. Please try again."
+    },
+    "twoFactor": {
+      "title": "Two-factor authentication",
+      "intro": "Enter the 6-digit code from your authenticator app, or one of your backup codes.",
+      "code": "Code",
+      "submit": "Verify",
+      "submitting": "Verifying…",
+      "errors": {
+        "invalid": "The code is not correct.",
+        "rateLimited": "Too many attempts. Please wait 15 minutes and try again.",
+        "expired": "The sign-in took too long. Please sign in again.",
+        "error": "Verification failed. Please try again."
+      },
+      "restart": "Sign in again"
+    },
+    "setup": {
+      "meta": {
+        "title": "Set up two-factor authentication"
+      },
+      "title": "Set up two-factor authentication",
+      "intro": "The admin requires a second step at every sign-in. You need an authenticator app, for example Microsoft Authenticator, Google Authenticator or 1Password.",
+      "passwordStep": "Confirm your password to start.",
+      "password": "Password",
+      "continue": "Continue",
+      "scanStep": "Scan this QR code with your authenticator app.",
+      "qrAlt": "QR code for your authenticator app",
+      "secret": "Or enter this key manually:",
+      "backupTitle": "Backup codes",
+      "backupBody": "Each code signs you in once if you lose your phone. Save them somewhere safe now: they are shown only once.",
+      "codeStep": "Enter the 6-digit code from the app to finish.",
+      "code": "Code",
+      "confirm": "Turn on two-factor authentication",
+      "errors": {
+        "invalidPassword": "The password is not correct.",
+        "invalidCode": "The code is not correct. Check the time on your phone and try again.",
+        "rateLimited": "Too many attempts. Please wait 15 minutes and try again.",
+        "error": "Something went wrong. Please try again."
+      }
+    },
+    "signOut": "Sign out"
+  },
+  "admin": {
+    "meta": {
+      "title": "Admin"
+    },
+    "nav": {
+      "label": "Admin",
+      "leads": "Leads"
+    },
+    "signedInAs": "Signed in as {name}",
+    "switchLanguage": "العربية",
+    "statuses": {
+      "NEW": "New",
+      "ASSESSMENT_PENDING": "Assessment pending",
+      "ASSESSMENT_COMPLETED": "Assessment completed",
+      "CONTACTED": "Contacted",
+      "QUALIFIED": "Qualified",
+      "PROPOSAL_SENT": "Proposal sent",
+      "NEGOTIATION": "Negotiation",
+      "WON": "Won",
+      "LOST": "Lost"
+    },
+    "sources": {
+      "ASSESSMENT_FORM": "Assessment request",
+      "CONTACT_FORM": "Contact message",
+      "CONSULTATION": "Consultation request",
+      "REFERRAL": "Referral",
+      "MANUAL": "Added manually",
+      "OTHER": "Other"
+    },
+    "businessTypes": {
+      "ECOMMERCE": "E-commerce",
+      "SERVICE_BUSINESS": "Service business",
+      "OTHER": "Other"
+    },
+    "leads": {
+      "title": "Leads",
+      "count": "{count, plural, =0 {No leads} one {# lead} other {# leads}}",
+      "filters": {
+        "label": "Filter leads",
+        "status": "Status",
+        "allStatuses": "All statuses",
+        "search": "Search",
+        "searchHint": "Name, email or business",
+        "apply": "Apply"
+      },
+      "columns": {
+        "received": "Received",
+        "contact": "Contact",
+        "business": "Business",
+        "source": "Type",
+        "status": "Status",
+        "assignedTo": "Assigned to",
+        "followUp": "Follow-up"
+      },
+      "empty": "No leads match these filters.",
+      "unassigned": "Unassigned",
+      "noBusinessName": "Not given",
+      "overdue": "Overdue",
+      "pagination": {
+        "label": "Pages",
+        "previous": "Previous",
+        "next": "Next",
+        "page": "Page {page} of {pageCount}"
+      }
+    },
+    "lead": {
+      "back": "All leads",
+      "notFound": "This lead does not exist.",
+      "contactTitle": "Contact",
+      "name": "Name",
+      "email": "Email",
+      "phone": "Phone",
+      "notGiven": "Not given",
+      "detailsTitle": "Details",
+      "source": "Type",
+      "businessType": "Business type",
+      "country": "Country",
+      "language": "Language",
+      "received": "Received",
+      "consent": "Privacy consent",
+      "languages": {
+        "en": "English",
+        "ar": "Arabic"
+      },
+      "objectiveTitle": "Message",
+      "statusTitle": "Status",
+      "status": "Status",
+      "lostReason": "Reason (required when lost)",
+      "saveStatus": "Save status",
+      "assignTitle": "Assigned to",
+      "assignee": "Team member",
+      "nobody": "Nobody",
+      "saveAssignee": "Save",
+      "followUpTitle": "Follow-up",
+      "followUpDate": "Follow-up date",
+      "followUpHint": "Leave empty to clear it.",
+      "saveFollowUp": "Save",
+      "noteTitle": "Add a note",
+      "note": "Note",
+      "addNote": "Add note",
+      "activityTitle": "History",
+      "activity": {
+        "created": "Lead created: {source}",
+        "statusChanged": "Status changed from {from} to {to}",
+        "lostReason": "Reason: {reason}",
+        "note": "Note",
+        "system": "System",
+        "by": "by {name}"
+      },
+      "result": {
+        "saved": "Saved.",
+        "invalid": "Please check the value and try again.",
+        "error": "Could not save. Please try again.",
+        "forbidden": "You do not have permission to change leads."
       }
     }
   }

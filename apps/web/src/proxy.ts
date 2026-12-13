@@ -1,6 +1,7 @@
 import createMiddleware from "next-intl/middleware";
-import { type NextRequest } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
 import { routing } from "./i18n/routing";
+import { isAppPath } from "./lib/app-paths";
 import { buildContentSecurityPolicy, CSP_NONCE_HEADER, createNonce } from "./lib/csp";
 
 const handleLocale = createMiddleware(routing);
@@ -10,6 +11,7 @@ const handleLocale = createMiddleware(routing);
  * 1. Content-Security-Policy with a fresh nonce (docs/SECURITY.md section 10). The policy is
  *    also set on the request so Next.js can find the nonce and add it to its scripts.
  * 2. Locale routing: redirects "/" and unprefixed paths to /en or /ar, remembers a manual choice.
+ *    /login and /admin stay outside the language paths (decision 0011) and are never indexed.
  */
 export default function proxy(request: NextRequest) {
   const nonce = createNonce();
@@ -23,8 +25,10 @@ export default function proxy(request: NextRequest) {
   request.headers.set(CSP_NONCE_HEADER, nonce);
   request.headers.set("Content-Security-Policy", policy);
 
-  const response = handleLocale(request);
+  const appPath = isAppPath(request.nextUrl.pathname);
+  const response = appPath ? NextResponse.next({ request: { headers: request.headers } }) : handleLocale(request);
   response.headers.set("Content-Security-Policy", policy);
+  if (appPath) response.headers.set("X-Robots-Tag", "noindex, nofollow");
   return response;
 }
 

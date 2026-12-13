@@ -1,18 +1,23 @@
 import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
+import { ensurePasswordUser } from "./users";
 
 /**
  * Seed data (docs/DATABASE.md section 8). Safe to run more than once: rows have fixed IDs
  * and are upserted.
  *
- * Contents (milestone M2):
+ * Contents:
  * - The three concept projects for Our Work (homepage specification section 9). They are
  *   CONCEPT case studies: always labeled on the website, never with client names or results.
  *   The copy is a draft for founder review (decision 0010).
  *
- * Not seeded: insights (no invented articles), clients, measured outcomes.
- * The first SUPER_ADMIN is added to this script with sign-in in milestone M3.
+ * - M3: the first SUPER_ADMIN, when SEED_SUPER_ADMIN_EMAIL, SEED_SUPER_ADMIN_NAME and
+ *   SEED_SUPER_ADMIN_PASSWORD are set (decision 0011). An existing account is never changed.
+ *   Two-factor authentication is set up at the first sign-in. Remove the password from the
+ *   environment afterwards.
+ *
+ * Not seeded: insights (no invented articles), clients, leads, measured outcomes.
  */
 
 const databaseUrl = process.env.DATABASE_URL;
@@ -140,8 +145,21 @@ async function seedConceptProjects() {
   console.log(`Seeded ${conceptProjects.length} concept projects.`);
 }
 
+async function seedSuperAdmin() {
+  const email = process.env.SEED_SUPER_ADMIN_EMAIL?.trim();
+  const name = process.env.SEED_SUPER_ADMIN_NAME?.trim();
+  const password = process.env.SEED_SUPER_ADMIN_PASSWORD;
+  if (!email || !name || !password) {
+    console.log("No SUPER_ADMIN seeded (SEED_SUPER_ADMIN_EMAIL, _NAME and _PASSWORD are not all set).");
+    return;
+  }
+  const result = await ensurePasswordUser(db, { email, name, password, platformRole: "SUPER_ADMIN" });
+  console.log(result === "created" ? "Created the first SUPER_ADMIN." : "The SUPER_ADMIN already exists; left unchanged.");
+}
+
 try {
   await seedConceptProjects();
+  await seedSuperAdmin();
 } finally {
   await db.$disconnect();
 }
