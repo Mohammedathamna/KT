@@ -28,10 +28,13 @@ export async function SolutionCard({ solutionKey }: { solutionKey: SolutionKey }
       <CheckList items={focus} />
       <Link
         href={href}
-        aria-label={cta("learnMoreAbout", { name })}
         className="mt-auto inline-flex min-h-11 items-center gap-2 font-medium text-blue underline-offset-4 hover:underline"
       >
-        {cta("learnMore")}
+        {cta.rich("learnMoreAbout", {
+          name: name,
+          // The name is read by screen readers and search engines; sighted users see it on the card.
+          hidden: (chunks) => <span className="sr-only">{chunks}</span>,
+        })}
         <ArrowForwardIcon />
       </Link>
     </Card>

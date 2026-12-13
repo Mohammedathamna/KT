@@ -27,5 +27,8 @@ export const plexArabic = localFont({
   ],
   style: "normal",
   display: "swap",
+  // Not preloaded: English pages would otherwise download all four Arabic files.
+  // Arabic pages still load them as soon as the stylesheet uses the font.
+  preload: false,
   variable: "--font-plex-arabic",
 });

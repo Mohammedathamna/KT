@@ -18,10 +18,13 @@ export async function InsightCard({ insight }: { insight: InsightSummary }) {
       <p className="text-slate">{insight.summary}</p>
       <Link
         href={`/insights/${insight.slug}`}
-        aria-label={cta("learnMoreAbout", { name: insight.title })}
         className="mt-auto inline-flex min-h-11 items-center gap-2 font-medium text-blue underline-offset-4 hover:underline"
       >
-        {cta("learnMore")}
+        {cta.rich("learnMoreAbout", {
+          name: insight.title,
+          // The name is read by screen readers and search engines; sighted users see it on the card.
+          hidden: (chunks) => <span className="sr-only">{chunks}</span>,
+        })}
         <ArrowForwardIcon />
       </Link>
     </Card>

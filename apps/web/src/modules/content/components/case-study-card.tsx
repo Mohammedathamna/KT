@@ -19,10 +19,13 @@ export async function CaseStudyCard({ caseStudy, headingLevel = "h3" }: { caseSt
       <p className="text-slate">{caseStudy.summary}</p>
       <Link
         href={`/work/${caseStudy.slug}`}
-        aria-label={cta("learnMoreAbout", { name: caseStudy.title })}
         className="mt-auto inline-flex min-h-11 items-center gap-2 font-medium text-blue underline-offset-4 hover:underline"
       >
-        {cta("learnMore")}
+        {cta.rich("learnMoreAbout", {
+          name: caseStudy.title,
+          // The name is read by screen readers and search engines; sighted users see it on the card.
+          hidden: (chunks) => <span className="sr-only">{chunks}</span>,
+        })}
         <ArrowForwardIcon />
       </Link>
     </Card>

@@ -31,6 +31,7 @@ Milestone M2 builds the public website: homepage, services, solutions, About, Co
 - End-to-end tests need a migrated and seeded database (`pnpm db:seed`); CI seeds before running them.
 - Before launch: the founder reviews all copy in both languages, real contact details replace the Contact placeholder, the legal texts are reviewed, and `SITE_URL` is set for production.
 - The Arabic service and solution names (GLOSSARY.md) are used in the draft Arabic copy and still need approval.
+- The Arabic font (four weights, about 180 KB) is not preloaded, so English pages no longer download it. Lighthouse mobile on 2026-12-13, measured locally on a slow machine (CPU benchmark about 650, below what Lighthouse's default throttling assumes): English homepage performance 77 to 84 (95 with calibrated CPU throttling), Arabic 80 to 85 (87 calibrated); accessibility and best practices 100; SEO 100 apart from the intended `noindex` outside production. The Arabic homepage still loads four font weights before its first paint; the 90 target is not yet confirmed on the Arabic page and must be re-measured on staging.
 
 ## References
 

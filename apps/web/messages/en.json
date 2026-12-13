@@ -86,8 +86,7 @@
     "exploreServices": "Explore Our Services",
     "startAssessment": "Start Your Website Assessment",
     "talk": "Talk to Keep Track",
-    "learnMore": "Learn more",
-    "learnMoreAbout": "Learn more about {name}",
+    "learnMoreAbout": "Learn more<hidden> about {name}</hidden>",
     "viewAllWork": "View all work"
   },
   "labels": {
@@ -127,7 +126,7 @@
         },
         "mobile": {
           "title": "Poor mobile experience",
-          "body": "Most visits happen on a phone. Small text, cramped buttons and broken layouts send customers elsewhere."
+          "body": "Many visits happen on a phone. Small text, cramped buttons and broken layouts send customers elsewhere."
         },
         "design": {
           "title": "Outdated design",
@@ -208,7 +207,7 @@
         },
         "existing": {
           "question": "Can you modernize an existing website?",
-          "answer": "Yes. Most of our work starts from an existing website. We keep what works, fix what holds your business back, and rebuild only where it is worth it."
+          "answer": "Yes. Modernizing existing websites is at the core of what we do. We keep what works, fix what holds your business back, and rebuild only where it is worth it."
         },
         "duration": {
           "question": "How long does a project take?",
@@ -458,7 +457,7 @@
         "body": "We stay after launch to keep your website fast, secure and current."
       }
     },
-    "platformTitle": "Powered by our own platform",
+    "platformTitle": "Our own platform",
     "platform": "Keep Track is building its own platform for website assessment and project delivery. We will describe each capability here once it is available and tested."
   },
   "contact": {
