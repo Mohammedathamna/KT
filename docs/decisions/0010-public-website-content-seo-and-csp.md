@@ -1,8 +1,8 @@
 # 0010. Public website: content sources, SEO and Content-Security-Policy
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-12
-- **Decided by:** Engineering proposal (milestone M2), waiting for founder approval
+- **Decided by:** Engineering proposal (milestone M2), approved by the founder on 2026-12-13
 
 ## Context
 
