@@ -27,6 +27,13 @@ jobs:
         options: >-
           --health-cmd "pg_isready -U ci -d keeptrack_ci"
           --health-interval 5s --health-timeout 3s --health-retries 10
+      # Rate limits, the email queue and the admin tests' setup (decision 0011).
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 3s --health-retries 10
     env:
       # Test-only values; no real secrets in CI.
       DATABASE_URL: postgresql://ci:ci@localhost:5432/keeptrack_ci
