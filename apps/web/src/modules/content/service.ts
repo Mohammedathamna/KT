@@ -1,5 +1,7 @@
+import { getMessages } from "next-intl/server";
 import { cache } from "react";
 import type { Locale } from "@/i18n/routing";
+import { logger } from "@/lib/logger";
 import * as repository from "./repository";
 import {
   type CaseStudyLabel,
@@ -11,6 +13,7 @@ import {
 } from "./rules";
 import type { MeasuredOutcome } from "./schemas";
 import { slugSchema } from "./schemas";
+import { type ServiceCopy, serviceCopyFromCatalog, serviceCopyFromRow, type ServiceKey } from "./service-copy";
 
 /** Slug of the same item in each language that has a translation. */
 export type LocalizedSlugs = Partial<Record<Locale, string>>;
@@ -145,3 +148,23 @@ export async function listSitemapContent(): Promise<SitemapContent[]> {
     ...insights.map((row) => ({ section: "insights" as const, slugs: slugsOf(row.translations), updatedAt: row.updatedAt })),
   ];
 }
+
+const log = logger.child({ component: "content" });
+
+/**
+ * A service page's copy (decision 0014): the database row edited in the admin, or the message
+ * catalog when there is no complete row for this language or the database cannot be read.
+ */
+export const getServiceCopy = cache(async (locale: Locale, key: ServiceKey): Promise<ServiceCopy> => {
+  try {
+    const row = await repository.findServiceTranslation(key, locale);
+    const copy = row ? serviceCopyFromRow(row) : null;
+    if (copy) return copy;
+  } catch (error) {
+    log.error({ err: error, key }, "service copy could not be read; using the catalog");
+  }
+  const messages = (await getMessages({ locale })) as { services?: Record<string, string>; serviceContent?: Record<string, unknown> };
+  const fallback = serviceCopyFromCatalog(key, messages.services?.[key] ?? key, messages.serviceContent?.[key]);
+  if (!fallback) throw new Error(`No copy for the service ${key} in ${locale}`);
+  return fallback;
+});

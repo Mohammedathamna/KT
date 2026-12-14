@@ -226,7 +226,9 @@ InsightPost ─< InsightPostTranslation
 - Status: DRAFT, PUBLISHED, ARCHIVED, with `publishedAt`.
 - Database CHECK constraints (in the migration, since Prisma does not model them): a `CLIENT_PROJECT` needs `clientPermissionAt`; `PUBLISHED` needs `publishedAt`.
 - Bodies are plain text; paragraphs are separated by a blank line. No HTML is stored or rendered.
-- Since M2: `CaseStudy` and `InsightPost` with their translation tables. `Service` and `ServiceTranslation` arrive with admin editing in M5; until then the service pages' copy lives in the message catalogs (decision 0010).
+- Since M2: `CaseStudy` and `InsightPost` with their translation tables.
+- Since M5 (decision 0014, migration `20261214180000_services`): `Service` (one row per fixed key of decision 0008) and `ServiceTranslation` (`title`, `summary`, `intro`, `deliverables` json of three lines, `includes` json of four `{ title, body }`, `audience`, `seoTitle`, `seoDescription`; unique on (serviceId, locale)). No slug: the routes are fixed. The seed copies the catalog text once; the pages fall back to the catalogs for a missing or incomplete row.
+- All content is edited at `/admin/content` (permission `content.write`). A language left empty in the form is removed from that item; items are archived, never deleted.
 
 ## 4.7 System
 

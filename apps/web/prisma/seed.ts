@@ -1,6 +1,8 @@
 import "dotenv/config";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client";
+import { readFileSync } from "node:fs";
+import { serviceCopyFromCatalog, serviceKeys } from "../src/modules/content/service-copy";
 import { ensurePasswordUser } from "./users";
 
 /**
@@ -16,6 +18,9 @@ import { ensurePasswordUser } from "./users";
  *   SEED_SUPER_ADMIN_PASSWORD are set (decision 0011). An existing account is never changed.
  *   Two-factor authentication is set up at the first sign-in. Remove the password from the
  *   environment afterwards.
+ *
+ * - M5: the four service pages, copied once from the message catalogs (decision 0014). A
+ *   language that already has a row is left as it is, so edits made in the admin are kept.
  *
  * Not seeded: insights (no invented articles), clients, leads, measured outcomes.
  */
@@ -145,6 +150,26 @@ async function seedConceptProjects() {
   console.log(`Seeded ${conceptProjects.length} concept projects.`);
 }
 
+async function seedServices() {
+  let created = 0;
+  for (const locale of ["en", "ar"] as const) {
+    const messages = JSON.parse(readFileSync(new URL(`../messages/${locale}.json`, import.meta.url), "utf8")) as {
+      services: Record<string, string>;
+      serviceContent: Record<string, unknown>;
+    };
+    for (const key of serviceKeys) {
+      const copy = serviceCopyFromCatalog(key, messages.services[key] ?? key, messages.serviceContent[key]);
+      if (!copy) throw new Error(`The ${locale} catalog has no complete copy for the service ${key}.`);
+      const service = await db.service.upsert({ where: { key }, create: { key }, update: {}, select: { id: true } });
+      const existing = await db.serviceTranslation.findUnique({ where: { serviceId_locale: { serviceId: service.id, locale } }, select: { id: true } });
+      if (existing) continue;
+      await db.serviceTranslation.create({ data: { serviceId: service.id, locale, ...copy } });
+      created += 1;
+    }
+  }
+  console.log(created > 0 ? `Seeded ${created} service translations from the catalogs.` : "Service translations already exist; left unchanged.");
+}
+
 async function seedSuperAdmin() {
   const email = process.env.SEED_SUPER_ADMIN_EMAIL?.trim();
   const name = process.env.SEED_SUPER_ADMIN_NAME?.trim();
@@ -159,6 +184,7 @@ async function seedSuperAdmin() {
 
 try {
   await seedConceptProjects();
+  await seedServices();
   await seedSuperAdmin();
 } finally {
   await db.$disconnect();

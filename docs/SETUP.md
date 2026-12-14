@@ -54,6 +54,8 @@ Then edit the three files:
 
 - AI reports (decision 0013): create an API key in the Claude Console (platform.claude.com, "API keys") and put it in `ANTHROPIC_API_KEY` in `apps/web/.env` (and the root `.env` for Option A). Without a key, the web worker writes reports with a built-in template, without AI, so every step can be tried locally. Reports wait in http://localhost:3000/admin/reports for review; the email with the link arrives in Mailpit.
 
+- Content (decision 0014): `pnpm --filter @keep-track/web db:seed` also copies the service page text from the message catalogs into the database (once; edits made at http://localhost:3000/admin/content are kept).
+
 ## Hosting country database (optional)
 
 The assessment service records the country of a website's server with the free DB-IP Lite database (CC BY 4.0: "IP Geolocation by DB-IP", https://db-ip.com). It is not in Git. Download the current month's file once a month:

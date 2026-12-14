@@ -59,3 +59,11 @@ export async function findPublishedSlugs(now: Date) {
   ]);
   return { caseStudies, insights };
 }
+
+/** One service page's copy in one language (decision 0014). */
+export function findServiceTranslation(key: string, locale: Locale) {
+  return getDb().serviceTranslation.findFirst({
+    where: { locale, service: { key } },
+    select: { title: true, summary: true, intro: true, deliverables: true, includes: true, audience: true, seoTitle: true, seoDescription: true },
+  });
+}

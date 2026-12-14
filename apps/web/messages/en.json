@@ -677,7 +677,8 @@
       "label": "Admin",
       "leads": "Leads",
       "assessments": "Assessments",
-      "reports": "Reports"
+      "reports": "Reports",
+      "content": "Content"
     },
     "signedInAs": "Signed in as {name}",
     "switchLanguage": "العربية",
@@ -942,6 +943,91 @@
         "not-draft": "This report is no longer a draft. Reload the page.",
         "error": "Could not start sending. Please try again.",
         "blocked": "{count, plural, one {One statement is not allowed in a report} other {# statements are not allowed in a report}} (for example claims that the website is secure, or guarantees). Please rephrase."
+      }
+    },
+    "content": {
+      "title": "Content",
+      "intro": "Services, Our Work and Insights on the website, in English and Arabic. Changes show on the website as soon as they are saved.",
+      "servicesTitle": "Services",
+      "caseStudiesTitle": "Our Work (case studies)",
+      "insightsTitle": "Insights (articles)",
+      "newCaseStudy": "New case study",
+      "newInsight": "New article",
+      "edit": "Edit",
+      "untitled": "Untitled",
+      "missingLanguage": "{language} missing",
+      "updated": "Updated {date}",
+      "back": "All content",
+      "editCaseStudy": "Edit case study",
+      "editInsight": "Edit article",
+      "editService": "Edit service page",
+      "serviceNote": "The page address and the menu label stay fixed (decision 0008). Both languages are required.",
+      "save": "Save",
+      "saved": "Saved. The website shows the change now.",
+      "languages": {
+        "en": "English",
+        "ar": "Arabic"
+      },
+      "statuses": {
+        "DRAFT": "Draft (not on the website)",
+        "PUBLISHED": "Published",
+        "ARCHIVED": "Archived (taken off the website)"
+      },
+      "kinds": {
+        "CONCEPT": "Concept project (labeled on the website)",
+        "INTERNAL_DEMO": "Internal demo (labeled on the website)",
+        "CLIENT_PROJECT": "Client project (needs the client's permission)"
+      },
+      "fields": {
+        "status": "Status",
+        "publishedAt": "Publication date",
+        "kind": "Kind of project",
+        "sortOrder": "Order",
+        "clientPermissionAt": "Date of the client's permission",
+        "outcomes": "Measured results (client projects only)",
+        "metric": "Result {number}: what was measured",
+        "value": "Value",
+        "measuredAt": "Measured on",
+        "source": "Source",
+        "slug": "Address (slug)",
+        "title": "Title",
+        "projectType": "Project type",
+        "summary": "Summary",
+        "challenge": "Challenge",
+        "solution": "Solution",
+        "body": "Text",
+        "seoTitle": "Search engine title (optional)",
+        "seoDescription": "Search engine description (optional)",
+        "intro": "Introduction",
+        "deliverable": "Card line {number}",
+        "includeTitle": "Included {number}: title",
+        "includeBody": "Description",
+        "audience": "Who it is for"
+      },
+      "hints": {
+        "publishedAt": "Empty: today when published. A future date schedules it.",
+        "kind": "Never publish invented clients: only real projects with written permission are client projects.",
+        "sortOrder": "Lower numbers come first.",
+        "clientPermissionAt": "Required to publish a client project.",
+        "outcomes": "Only real, measured results, each with the date it was measured and the source. Leave empty if there are none.",
+        "language": "Leave a language completely empty if this item does not exist in it; a started language must be complete.",
+        "slug": "Lowercase letters, digits and hyphens, for example shop-relaunch.",
+        "body": "Plain text. Separate paragraphs with an empty line."
+      },
+      "errors": {
+        "summary": "Please check the highlighted fields.",
+        "noLanguage": "Fill in at least one language.",
+        "required": "Required.",
+        "tooLong": "Too long.",
+        "slug": "Use lowercase letters, digits and single hyphens.",
+        "slugTaken": "Another item already uses this address.",
+        "date": "Enter a valid date.",
+        "number": "Enter a whole number.",
+        "permissionRequired": "A client project can be published only with the date of the client's permission.",
+        "outcomesClientOnly": "Measured results can be entered only for a client project.",
+        "forbidden": "You do not have permission to manage content.",
+        "notFound": "This item no longer exists.",
+        "error": "Could not save. Please try again."
       }
     }
   },

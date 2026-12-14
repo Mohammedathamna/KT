@@ -168,6 +168,29 @@ test("a contact form submission appears in the admin and status changes are reco
   // because a recent result for the same address was reused (24-hour reuse).
   await expect(admin.locator("h1 + p")).toHaveText("Assessment completed");
 
+  // 4d. Content management (decision 0014): publish an article, see it, archive it.
+  const slug = `e2e-article-${runId}`;
+  await admin.goto("/admin/content/insights/new");
+  await expectNoSeriousAxeIssues(admin);
+  const english = admin.getByRole("group", { name: "English" });
+  await english.getByLabel("Address (slug)").fill(slug);
+  await english.getByLabel("Title", { exact: true }).fill(`E2E article ${runId}`);
+  await english.getByLabel("Summary").fill("A short article written by the end-to-end test.");
+  await english.getByLabel("Text").fill("First paragraph.\n\nSecond paragraph.");
+  await admin.getByLabel("Status").selectOption("PUBLISHED");
+  await admin.getByRole("button", { name: "Save" }).click();
+  await expect(admin).toHaveURL(/\/admin\/content\/insights\/[0-9a-f-]{36}$/);
+  const reader = await newPage(browser);
+  await reader.goto(`/en/insights/${slug}`);
+  await expect(reader.getByRole("heading", { level: 1 })).toHaveText(`E2E article ${runId}`);
+  await admin.getByLabel("Status").selectOption("ARCHIVED");
+  await admin.getByRole("button", { name: "Save" }).click();
+  await expect(admin.getByRole("main").getByText("Saved.")).toBeVisible();
+  expect((await reader.goto(`/en/insights/${slug}`))?.status()).toBe(404);
+  await admin.goto("/admin/content/services/websiteAssessment");
+  await expect(admin.getByRole("group", { name: "Arabic" }).getByLabel("Title", { exact: true })).not.toHaveValue("");
+  await expectNoSeriousAxeIssues(admin);
+
   // 5. Signing in again asks for the authenticator code.
   await admin.getByRole("button", { name: "Sign out" }).click();
   await expect(admin).toHaveURL(/\/login$/);
