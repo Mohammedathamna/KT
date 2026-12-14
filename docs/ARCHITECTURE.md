@@ -200,7 +200,7 @@ Weights from PROJECT_FOUNDATION.md section 6:
 2. The request body is signed with HMAC-SHA256 (shared secret, timestamp, maximum age 5 minutes): headers `X-KT-Timestamp` and `X-KT-Signature: v1=<hex of HMAC("{timestamp}.{body}")>`.
 3. The web app verifies the signature over the raw body, validates the body with Zod and stores it through Prisma.
 4. Callbacks are retried with backoff (2, 5, 15, 30 and 60 seconds; not after a 4xx other than 408, 409 and 429). The web app stores the first result only: a repeated delivery changes nothing.
-5. If no result arrives within 3 minutes, the web worker polls `GET /v1/assessments/{id}` every minute; after 30 minutes the assessment is `FAILED` with `TIMEOUT`. A job the service never accepted is sent again by the same worker job.
+5. If no result arrives within 3 minutes, the web worker polls `GET /v1/assessments/{id}` every minute; after 30 minutes the assessment is `FAILED` with `TIMEOUT`. A job the service never accepted, or no longer knows after a restart, is sent again by the same worker job.
 
 Raw tool output (for example the full PageSpeed JSON) is stored in object storage; the database keeps a reference.
 
@@ -221,7 +221,7 @@ Raw tool output (for example the full PageSpeed JSON) is stored in object storag
 10. Lead status changes to "Assessment Completed"; the team is notified.
 ```
 
-M4 delivers steps 1 to 7 (without the AI report job) and the lead status change; the team is notified of the new lead when the form is sent. A public request for an address assessed in the last 24 hours copies that result to the new lead instead of running again. Steps 8 and 9 follow in M5.
+M4 delivers steps 1 to 7 (without the AI report job) and the lead status change; the team is notified of the new lead when the form is sent. A public request for an address assessed in the last 24 hours copies that result, when it is complete, to the new lead instead of running again. Steps 8 and 9 follow in M5.
 
 ## 6.2 Lead to Customer
 

@@ -35,6 +35,8 @@ export function findReusableAssessment(normalizedUrl: string, since: Date) {
       use: "PUBLIC",
       reusedFromId: null,
       status: { in: ["SCORED", "REPORTING", "COMPLETED"] },
+      // A partial result (for example PageSpeed unavailable that day) is not reused: a new run may measure everything.
+      isPartial: false,
       measuredAt: { gte: since },
       website: { normalizedUrl },
     },
@@ -239,18 +241,21 @@ async function recordLeadOutcome(tx: Prisma.TransactionClient, leadId: string, a
   }
 }
 
-/** Marks an assessment that never produced a result (the 30-minute limit). */
-export async function markTimedOut(assessmentId: string) {
+/**
+ * Marks an assessment that never produced a result: TIMEOUT after the 30-minute limit, or
+ * INTERNAL_ERROR when the service reports the job failed without a result.
+ */
+export async function markFailed(assessmentId: string, failureCode: "TIMEOUT" | "INTERNAL_ERROR") {
   return getDb().$transaction(async (tx) => {
     const { count } = await tx.assessment.updateMany({
       where: { id: assessmentId, status: { in: ["QUEUED", "RUNNING"] }, resultAttempt: null },
-      data: { status: "FAILED", failureCode: "TIMEOUT" },
+      data: { status: "FAILED", failureCode },
     });
     if (count === 0) return false;
     const assessment = await tx.assessment.findUniqueOrThrow({ where: { id: assessmentId }, select: { leadId: true } });
     if (assessment.leadId) await recordLeadOutcome(tx, assessment.leadId, assessmentId, false);
     await recordAudit(
-      { actorId: null, action: "assessment.failed", targetType: "Assessment", targetId: assessmentId, metadata: { failureCode: "TIMEOUT" } },
+      { actorId: null, action: "assessment.failed", targetType: "Assessment", targetId: assessmentId, metadata: { failureCode } },
       tx,
     );
     return true;
@@ -259,6 +264,7 @@ export async function markTimedOut(assessmentId: string) {
 
 const engineRequestSelect = {
   id: true,
+  queuedAt: true,
   locale: true,
   use: true,
   website: { select: { normalizedUrl: true } },
@@ -286,6 +292,14 @@ export function findAwaitingResult(queuedBefore: Date, polledBefore: Date, take 
     orderBy: { queuedAt: "asc" },
     take,
     select: { id: true, queuedAt: true },
+  });
+}
+
+/** The service no longer knows the job (its Redis was restarted): send it again. */
+export async function markNotSubmitted(assessmentId: string) {
+  await getDb().assessment.updateMany({
+    where: { id: assessmentId, status: { in: ["QUEUED", "RUNNING"] }, resultAttempt: null },
+    data: { submittedAt: null, status: "QUEUED" },
   });
 }
 

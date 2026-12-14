@@ -34,10 +34,10 @@ Milestone M4 builds the automated website assessment described in ARCHITECTURE.m
    - daily budgets per use (public 60%, staff 30%, reserve 10% of `PAGESPEED_DAILY_QUOTA`);
    - log alerts at 50%, 80% and 95%;
    - when the public budget is used up, the PageSpeed categories are `UNAVAILABLE` (never estimated) and the result is partial;
-   - a public assessment of the same normalized URL within 24 hours reuses the stored result (checked in the web app, which owns the data).
+   - a public assessment of the same normalized URL within 24 hours reuses the stored result if it is complete, not partial (checked in the web app, which owns the data).
 11. **Signals (ASSESSMENT_ENGINE_EVOLUTION.md section 3)** stored with each assessment: PageSpeed latency and errors, the hosting country, lab and field LCP when Google has field data. The daily PageSpeed usage stays in Redis. The admin dashboard for them comes later; the data starts now.
 12. **Admin views.** `/admin/assessments` (list and one assessment with every finding, its evidence, the limitations and the signals) and the assessments of a lead on its page, behind a new permission `assessments.read`.
-13. **Background sweep in the web worker, every minute:** sends assessments the service did not accept (it was unreachable when the form was sent), asks the service about results more than 3 minutes late, and marks an assessment `FAILED` with `TIMEOUT` after 30 minutes. The worker imports the module through `@/modules/assessments/jobs`, an entry without UI, so React code stays out of the worker bundle.
+13. **Background sweep in the web worker, every minute:** sends assessments the service did not accept (it was unreachable when the form was sent), asks the service about results more than 3 minutes late, and marks an assessment `FAILED` with `TIMEOUT` after 30 minutes. A job the service no longer knows (its Redis keeps no data across restarts) is sent again; a job that ended without a result is `FAILED` with `INTERNAL_ERROR`. The worker imports the module through `@/modules/assessments/jobs`, an entry without UI, so React code stays out of the worker bundle.
 14. **Public form at `/assessment`:** website address, business type, country, language of the report, name, business email, optional objective, and consent. Same protection as the contact form (honeypot, Turnstile when configured) and the limits of SECURITY.md section 4: 5 per hour and 20 per day per IP, 3 per day per email. A raw IP address as the website is refused.
 
 ## Alternatives Considered

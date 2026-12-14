@@ -5,7 +5,7 @@ import { useEffect } from "react";
 
 /**
  * Reloads the server-rendered status every few seconds while the assessment runs, and stops
- * after 15 minutes (the page then shows the "taking longer" message and a link to reload).
+ * after 15 minutes (the visitor can still reload the page; the worker marks it failed at 30).
  */
 export function AutoRefresh({ everyMs = 5000, forMs = 15 * 60 * 1000 }: { everyMs?: number; forMs?: number }) {
   const router = useRouter();

@@ -68,7 +68,7 @@ All outgoing requests from the assessment service go through one module: `app/se
 A dedicated test suite covers: private IPs, IPv6 forms, decimal and octal IP notation, DNS names that resolve to private addresses, redirects to internal addresses, rebinding attempts, oversized responses and slow responses. These tests run in CI and must pass for every change.
 
 ## 3.7 Results back to the web app
-- The callback route (`/api/internal/assessments/[id]/result`) accepts a request only with a valid HMAC signature over the timestamp and the exact body, at most 5 minutes old; the body is then validated with Zod and limited to 1 MB. It must also be reachable only from the private network (hosting setup, M7).
+- The callback route (`/api/internal/assessments/[id]/result`) accepts a request only with a valid HMAC signature over the timestamp and the exact body, at most 5 minutes old; the body is read up to 1 MB (with or without Content-Length), then validated with Zod. It must also be reachable only from the private network (hosting setup, M7).
 - The visitor's status page is reached through a random token (18 bytes); only its SHA-256 hash is stored. The page is not indexed, sends no referrer, and shows no contact details or findings.
 - The web app checks a typed address with the same rules as 3.1 before saving it, and asks the service's `/v1/url-check` (DNS and address checks, no request to the website). The worker checks everything again before any request.
 
@@ -77,7 +77,7 @@ A dedicated test suite covers: private IPs, IPv6 forms, decimal and octal IP not
 | Control | Initial limit |
 |---|---|
 | Public assessment requests per IP | 5 per hour, 20 per day |
-| Public assessment requests per email | 3 per day |
+| Public assessment requests per email | 3 per day (counted only once the address has passed the URL checks) |
 | Assessments for the same website (public) | 1 per 24 hours; a recent result is reused |
 | Contact and consultation forms per IP | 10 per hour |
 | Sign-in attempts | 5 per 15 minutes per account and per IP, then a delay |

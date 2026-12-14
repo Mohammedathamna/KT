@@ -13,8 +13,9 @@ import {
   findReusableAssessment,
   findUnsubmitted,
   markPolled,
+  markFailed,
+  markNotSubmitted,
   markSubmitted,
-  markTimedOut,
   storeResult,
 } from "./repository";
 import {
@@ -76,12 +77,6 @@ export async function submitAssessmentForm(
   }
   const input = parsed.data;
 
-  // The email limit uses a hash, so the address never appears in Redis.
-  const emailKey = createHash("sha256").update(input.email).digest("hex").slice(0, 32);
-  if (!(await consumeRateLimit(`assessment:email-day:${emailKey}`, rateLimits.assessmentPerEmailDay)).allowed) {
-    return { status: "rate-limited" };
-  }
-
   const normalized = normalizePublicUrl(input.url);
   if (!normalized.ok) return { status: "url-refused", problem: normalized.problem };
 
@@ -97,6 +92,13 @@ export async function submitAssessmentForm(
   } catch (error) {
     if (!(error instanceof EngineUnavailableError)) throw error;
     log.warn({ status: error.status }, "URL check skipped: assessment service unavailable");
+  }
+
+  // Counted only for an address that passed the checks, so correcting a typo does not use up
+  // the email's daily limit. The hash keeps the address out of Redis.
+  const emailKey = createHash("sha256").update(input.email).digest("hex").slice(0, 32);
+  if (!(await consumeRateLimit(`assessment:email-day:${emailKey}`, rateLimits.assessmentPerEmailDay)).allowed) {
+    return { status: "rate-limited" };
   }
 
   try {
@@ -130,8 +132,10 @@ interface Submittable {
   website: { normalizedUrl: string };
 }
 
+type SubmitOutcome = "accepted" | "refused" | "unavailable";
+
 /** Sends a job to the assessment service. A failure is logged; the worker sends it again. */
-async function submit(assessment: Submittable): Promise<boolean> {
+async function submit(assessment: Submittable): Promise<SubmitOutcome> {
   try {
     const outcome = await submitToEngine({
       assessment_id: assessment.id,
@@ -141,13 +145,14 @@ async function submit(assessment: Submittable): Promise<boolean> {
     });
     if (outcome === "accepted") {
       await markSubmitted(assessment.id);
-      return true;
+      return "accepted";
     }
     log.error({ assessmentId: assessment.id }, "assessment service refused the job");
+    return "refused";
   } catch (error) {
     log.warn({ assessmentId: assessment.id, err: error }, "assessment not submitted yet; the worker will retry");
+    return "unavailable";
   }
-  return false;
 }
 
 /** The visitor's status page. Null for an unknown or malformed token. */
@@ -204,20 +209,24 @@ export async function receiveAssessmentResult(input: {
 /**
  * Runs every minute in the web worker: sends jobs the service never accepted, asks the
  * service about results that are late (in case a callback was lost), and gives up after 30 minutes.
+ * A result the service still has is always stored before the time limit is applied.
  */
 export async function sweepAssessments(now = new Date()): Promise<{ submitted: number; polled: number; timedOut: number }> {
   const counts = { submitted: 0, polled: 0, timedOut: 0 };
+  const expired = (queuedAt: Date) => now.getTime() - queuedAt.getTime() > GIVE_UP_AFTER_MS;
 
   for (const assessment of await findUnsubmitted(new Date(now.getTime() - 60_000))) {
-    if (await submit(assessment)) counts.submitted += 1;
+    if (expired(assessment.queuedAt)) {
+      if (await markFailed(assessment.id, "TIMEOUT")) counts.timedOut += 1;
+      continue;
+    }
+    const outcome = await submit(assessment);
+    if (outcome === "accepted") counts.submitted += 1;
+    if (outcome === "unavailable") break; // The service is down: try again next minute.
   }
 
   const late = await findAwaitingResult(new Date(now.getTime() - POLL_AFTER_MS), new Date(now.getTime() - 60_000));
   for (const assessment of late) {
-    if (now.getTime() - assessment.queuedAt.getTime() > GIVE_UP_AFTER_MS) {
-      if (await markTimedOut(assessment.id)) counts.timedOut += 1;
-      continue;
-    }
     let status;
     try {
       status = await engineStatus(assessment.id);
@@ -228,8 +237,16 @@ export async function sweepAssessments(now = new Date()): Promise<{ submitted: n
     const parsed = status?.result ? assessmentResultSchema.safeParse(status.result) : null;
     if (parsed?.success) {
       await storeResult(parsed.data);
+    } else if (expired(assessment.queuedAt)) {
+      if (await markFailed(assessment.id, "TIMEOUT")) counts.timedOut += 1;
+    } else if (status?.status === "FAILED") {
+      // The job ended without a result (an error inside the service).
+      await markFailed(assessment.id, "INTERNAL_ERROR");
+    } else if (status === null || status.status === "NOT_FOUND") {
+      // The service lost the job (its Redis keeps no data across restarts): send it again.
+      await markNotSubmitted(assessment.id);
     } else {
-      await markPolled(assessment.id, status?.status === "RUNNING");
+      await markPolled(assessment.id, status.status === "RUNNING");
     }
   }
   if (counts.submitted || counts.polled || counts.timedOut) log.info(counts, "assessment sweep");
