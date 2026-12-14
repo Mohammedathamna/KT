@@ -1,8 +1,8 @@
 # 0015. Proposals, lead conversion and projects (first release)
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-14
-- **Decided by:** Engineering proposal (milestone M6). The founder chose the printed proposal, link-only deliverables and the four currencies on 2026-12-14.
+- **Decided by:** Engineering proposal (milestone M6). The founder chose the printed proposal, link-only deliverables and the four currencies, and approved the decision on 2026-12-14.
 
 ## Context
 
