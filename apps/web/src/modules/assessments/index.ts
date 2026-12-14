@@ -4,7 +4,7 @@
  */
 export { ASSESSMENTS_PAGE_SIZE, assessmentStatuses, findingCategories } from "./rules";
 export { type AssessmentListQuery, assessmentListQuerySchema } from "./schemas";
-export { getAssessmentDetail, getLeadAssessments, listAssessments } from "./admin";
+export { getAssessmentDetail, getLeadAssessments, getRecentAssessmentCounts, listAssessments } from "./admin";
 export { getPublicAssessment, type PublicAssessment, receiveAssessmentResult } from "./service";
 export { AssessmentForm } from "./components/assessment-form";
 export { AssessmentStatus } from "./components/assessment-status";

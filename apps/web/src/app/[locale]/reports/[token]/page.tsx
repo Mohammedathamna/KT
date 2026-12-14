@@ -2,10 +2,10 @@ import type { Metadata } from "next";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { redirect } from "next/navigation";
 import { Section } from "@/components/marketing";
-import { Alert } from "@/components/ui";
+import { Alert, PrintButton } from "@/components/ui";
 import { resolveRouteLocale } from "@/i18n/locale";
 import { toLocale } from "@/i18n/routing";
-import { getSharedReport, PrintButton, ReportView } from "@/modules/reports";
+import { getSharedReport, ReportView } from "@/modules/reports";
 
 interface PageProps {
   params: Promise<{ locale: string; token: string }>;

@@ -9,6 +9,7 @@ import { e2eUsers } from "./fixtures/users";
  * status change is recorded; a user without a platform role cannot open /admin.
  * Milestone M4 (decision 0012): an assessment request appears in the admin, and a signed result
  * from the assessment service reaches the visitor's page and moves the lead to Assessment Completed.
+ * Milestone M6 (decision 0015): the full path from the form submission to an active project.
  * One admin account with real two-factor setup, so these tests run in order, on desktop only
  * (playwright.config.ts).
  * Each browser context gets its own address (x-forwarded-for) so rate limits never trip.
@@ -113,8 +114,11 @@ test("a contact form submission appears in the admin and status changes are reco
   await admin.getByLabel("Code", { exact: true }).fill(totpCode(secret));
   await admin.getByRole("button", { name: "Turn on" }).click();
 
-  // 3. The lead is in the list.
-  await expect(admin).toHaveURL(/\/admin\/leads$/);
+  // 3. The admin starts on the overview (decision 0015); the lead is in the list.
+  await expect(admin).toHaveURL(/\/admin$/);
+  await expect(admin.getByRole("heading", { level: 1, name: "Overview" })).toBeVisible();
+  await expectNoSeriousAxeIssues(admin);
+  await admin.goto("/admin/leads");
   await admin.getByLabel("Search").fill(visitorName);
   await admin.getByRole("button", { name: "Apply" }).click();
   await expect(admin.getByRole("link", { name: visitorName })).toBeVisible();
@@ -189,6 +193,61 @@ test("a contact form submission appears in the admin and status changes are reco
   expect((await reader.goto(`/en/insights/${slug}`))?.status()).toBe(404);
   await admin.goto("/admin/content/services/websiteAssessment");
   await expect(admin.getByRole("group", { name: "Arabic" }).getByLabel("Title", { exact: true })).not.toHaveValue("");
+  await expectNoSeriousAxeIssues(admin);
+
+  // 4e. Proposal, conversion and project (decision 0015): from the contact form lead to an active project.
+  await admin.goto("/admin/leads");
+  await admin.getByLabel("Search").fill(visitorName);
+  await admin.getByRole("button", { name: "Apply" }).click();
+  await admin.getByRole("link", { name: visitorName }).click();
+  await admin.getByRole("link", { name: "New proposal" }).click();
+  await expect(admin.getByRole("heading", { level: 1, name: "New proposal" })).toBeVisible();
+  await expectNoSeriousAxeIssues(admin);
+  await admin.getByLabel("Title", { exact: true }).fill(`E2E proposal ${runId}`);
+  await admin.getByLabel("Language of the proposal").selectOption("ar");
+  await admin.getByLabel("Summary").fill("A faster website on mobile.");
+  await admin.getByLabel("Scope of work").fill("Design\nBuild\nLaunch");
+  await admin.getByLabel("Total amount").fill("2500.250");
+  await admin.getByLabel("Currency").selectOption("JOD");
+  await admin.getByRole("button", { name: "Create proposal" }).click();
+  await expect(admin).toHaveURL(/\/admin\/proposals\/[0-9a-f-]{36}$/);
+  // The printable document is in the proposal's own language.
+  await expect(admin.locator('article[lang="ar"]')).toContainText("نطاق العمل");
+  await expectNoSeriousAxeIssues(admin);
+  await admin.getByRole("button", { name: "Mark as sent" }).click();
+  await expect(admin.getByRole("button", { name: "Mark as accepted" })).toBeVisible();
+  await admin.getByRole("button", { name: "Mark as accepted" }).click();
+  await expect(admin.getByText("No further status changes.")).toBeVisible();
+  await admin.getByRole("link", { name: "Back to the lead" }).click();
+  await expect(admin.locator("h1 + p")).toHaveText("Won");
+  await expect(admin.getByText("Status changed from Proposal sent to Won")).toBeVisible();
+  await admin.getByLabel("Country code (optional)").fill("JO");
+  await admin.getByRole("button", { name: "Convert to customer" }).click();
+  await expect(admin.getByText(/Converted to the customer organization/)).toBeVisible();
+  await expectNoSeriousAxeIssues(admin);
+  await admin.getByLabel("Project name").fill(`E2E project ${runId}`);
+  await admin.getByRole("button", { name: "Start project" }).click();
+  await expect(admin).toHaveURL(/\/admin\/projects\/[0-9a-f-]{36}$/);
+  await expect(admin.getByRole("link", { name: `E2E proposal ${runId}` })).toBeVisible();
+  await admin.getByRole("textbox", { name: "Milestone", exact: true }).fill("Design");
+  await admin.getByRole("button", { name: "Add milestone" }).click();
+  await expect(admin.getByRole("combobox", { name: "Status of Design" })).toBeVisible();
+  await admin.getByRole("textbox", { name: "Task", exact: true }).fill("Wireframes");
+  await admin.getByRole("combobox", { name: "Milestone", exact: true }).selectOption({ label: "Design" });
+  await admin.getByRole("button", { name: "Add task" }).click();
+  await expect(admin.getByRole("combobox", { name: "Status of Wireframes" })).toBeVisible();
+  await admin.getByRole("textbox", { name: "Title", exact: true }).fill("Designs");
+  await admin.getByRole("textbox", { name: "Link" }).fill("https://example.com/designs");
+  await admin.getByRole("button", { name: "Add deliverable" }).click();
+  await expect(admin.getByRole("link", { name: /^Designs/ })).toHaveAttribute("rel", "noopener noreferrer");
+  await admin.getByRole("combobox", { name: "Status", exact: true }).selectOption("IN_PROGRESS");
+  await admin.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(admin.getByRole("main").getByText("Saved.")).toBeVisible();
+  await expectNoSeriousAxeIssues(admin);
+  await admin.goto("/admin");
+  await expect(admin.getByRole("link", { name: `E2E project ${runId}` })).toBeVisible();
+  await admin.goto("/admin/projects");
+  await expect(admin.getByRole("link", { name: `E2E project ${runId}` })).toBeVisible();
   await expectNoSeriousAxeIssues(admin);
 
   // 5. Signing in again asks for the authenticator code.

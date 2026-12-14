@@ -20,3 +20,4 @@ export { Input } from "./input";
 export { Select } from "./select";
 export { SkipLink } from "./skip-link";
 export { Textarea } from "./textarea";
+export { PrintButton } from "./print-button";

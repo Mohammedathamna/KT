@@ -30,6 +30,7 @@ Write a record for decisions about architecture, data ownership, security, langu
 | [0012](0012-assessment-engine-first-release.md) | Assessment engine: first release | Accepted | 2026-12-14 |
 | [0013](0013-ai-reports-first-release.md) | AI reports: first release | Accepted | 2026-12-14 |
 | [0014](0014-content-management-in-the-admin.md) | Content management in the admin | Accepted | 2026-12-14 |
+| [0015](0015-proposals-conversion-and-projects.md) | Proposals, lead conversion and projects | Proposed | 2026-12-14 |
 
 ## Template
 

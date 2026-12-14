@@ -5,7 +5,7 @@ import { getDb } from "@/lib/db";
 import { requestContextFromHeaders, type RequestContext } from "@/lib/request-context";
 import { recordAudit } from "@/modules/audit";
 import { getAuth } from "./auth";
-import { type AdminActor, assertPermission, type Permission, toPermissionSet } from "./permissions";
+import { type AdminActor, assertPermission, hasPermission, type Permission, toPermissionSet } from "./permissions";
 import { type AdminAccess, adminAccessFor } from "./policies";
 import { findTeamMembers, findUserForAccess } from "./repository";
 
@@ -70,7 +70,8 @@ export async function recordSignIn(userId: string, method: "password" | "totp" |
   });
 }
 
+/** Team members for assignment lists (leads and projects). */
 export async function listTeamMembers(actor: AdminActor) {
-  assertPermission(actor, "crm.read");
+  if (!hasPermission(actor, "projects.read")) assertPermission(actor, "crm.read");
   return findTeamMembers();
 }

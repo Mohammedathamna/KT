@@ -150,7 +150,7 @@ Anything beyond this list requires written authorization from the website owner,
 
 # 11. Logging and Monitoring
 
-- Audit log (DATABASE.md 4.7) records at least (M3 records sign-ins, two-factor setup, lead creation, status, assignment and follow-up changes): sign-ins of platform users, role and permission changes, lead status changes, report approval and sending, data exports, deletion of records, changes to case studies and services, and access granted to customer organizations.
+- Audit log (DATABASE.md 4.7) records at least (M3 records sign-ins, two-factor setup, lead creation, status, assignment and follow-up changes): sign-ins of platform users, role and permission changes, lead status changes, report approval and sending, proposal status changes, lead conversion with every website, assessment and proposal moved to the organization (`ownership.changed`), project changes (M6, decision 0015), data exports, deletion of records, changes to case studies and services, and access granted to customer organizations.
 - Application logs are structured JSON with a request ID across both services. Passwords, tokens, secrets, full report contents and personal data are never logged.
 - Sentry in both apps, with personal data scrubbing enabled.
 - Alerts: repeated SSRF blocks from one source, failed sign-in bursts, callback signature failures, queue backlog, error rate increases.

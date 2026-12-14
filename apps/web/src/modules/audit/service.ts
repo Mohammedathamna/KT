@@ -28,13 +28,38 @@ export type AuditAction =
   | "report.sent"
   | "report.link_revoked"
   | "content.created"
-  | "content.updated";
+  | "content.updated"
+  | "proposal.created"
+  | "proposal.updated"
+  | "proposal.status_changed"
+  | "lead.converted"
+  | "organization.created"
+  | "ownership.changed"
+  | "project.created"
+  | "project.updated"
+  | "project.milestone_added"
+  | "project.milestone_updated"
+  | "project.task_added"
+  | "project.task_updated"
+  | "project.deliverable_added"
+  | "project.deliverable_removed";
 
 export interface AuditEntry {
   /** Null for system actions (for example a lead created by a public form). */
   actorId: string | null;
   action: AuditAction;
-  targetType: "User" | "Lead" | "Assessment" | "Report" | "CaseStudy" | "InsightPost" | "Service";
+  targetType:
+    | "User"
+    | "Lead"
+    | "Website"
+    | "Assessment"
+    | "Report"
+    | "CaseStudy"
+    | "InsightPost"
+    | "Service"
+    | "Proposal"
+    | "Organization"
+    | "Project";
   targetId: string | null;
   metadata?: Prisma.InputJsonObject;
   context?: RequestContext;

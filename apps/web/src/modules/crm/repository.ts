@@ -81,8 +81,19 @@ export function findLeadById(id: string) {
       assignedTo: { select: { id: true, name: true } },
       contacts: { orderBy: [{ isPrimary: "desc" }, { createdAt: "asc" }] },
       activities: { orderBy: { occurredAt: "desc" }, take: 100, include: { author: { select: { name: true } } } },
+      proposals: {
+        orderBy: { createdAt: "desc" },
+        select: { id: true, title: true, status: true, amountMinor: true, currency: true, validUntil: true },
+      },
+      organization: { select: { id: true, name: true } },
     },
   });
+}
+
+/** Number of leads in each status (admin overview). */
+export async function countLeadsByStatus() {
+  const rows = await getDb().lead.groupBy({ by: ["status"], _count: { _all: true } });
+  return Object.fromEntries(rows.map((row) => [row.status, row._count._all])) as Partial<Record<LeadStatus, number>>;
 }
 
 export class LeadNotFoundError extends Error {

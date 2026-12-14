@@ -678,7 +678,9 @@
       "leads": "Leads",
       "assessments": "Assessments",
       "reports": "Reports",
-      "content": "Content"
+      "content": "Content",
+      "overview": "Overview",
+      "projects": "Projects"
     },
     "signedInAs": "Signed in as {name}",
     "switchLanguage": "العربية",
@@ -781,7 +783,9 @@
         "system": "System",
         "by": "by {name}",
         "assessmentFailed": "The website assessment failed",
-        "reportSent": "The assessment report was emailed to the contact"
+        "reportSent": "The assessment report was emailed to the contact",
+        "converted": "Converted to the customer {name}",
+        "proposalStatus": "Proposal “{title}”: {status}"
       },
       "result": {
         "saved": "Saved.",
@@ -789,7 +793,42 @@
         "error": "Could not save. Please try again.",
         "forbidden": "You do not have permission to change leads."
       },
-      "assessmentsTitle": "Assessments"
+      "assessmentsTitle": "Assessments",
+      "proposalsTitle": "Proposals",
+      "newProposal": "New proposal",
+      "noProposals": "No proposals yet.",
+      "validUntil": "Valid until {date}",
+      "customerTitle": "Customer",
+      "convertedTo": "Converted to the customer organization {name}.",
+      "convertHint": "A lead can be converted into a customer once its status is Won.",
+      "projectsTitle": "Projects",
+      "noProjects": "No projects yet.",
+      "startProject": "Start a project",
+      "convert": {
+        "intro": "This creates the customer organization and moves the lead's websites, assessments and proposals to it. The lead stays in the history.",
+        "name": "Organization name",
+        "country": "Country code (optional)",
+        "countryHint": "Two letters, for example SA, AE or JO.",
+        "language": "Default language",
+        "languages": {
+          "en": "English",
+          "ar": "Arabic"
+        },
+        "submit": "Convert to customer",
+        "errors": {
+          "required": "This field is required.",
+          "tooLong": "This is too long.",
+          "country": "Use a two-letter country code."
+        },
+        "result": {
+          "invalid": "Please check the highlighted fields.",
+          "notFound": "This lead does not exist.",
+          "notWon": "Only a lead with the status Won can be converted.",
+          "alreadyConverted": "This lead has already been converted.",
+          "forbidden": "You do not have permission to convert leads.",
+          "error": "Could not convert the lead. Please try again."
+        }
+      }
     },
     "assessmentStatuses": {
       "QUEUED": "Queued",
@@ -1030,6 +1069,216 @@
         "notFound": "This item no longer exists.",
         "error": "Could not save. Please try again."
       }
+    },
+    "overview": {
+      "title": "Overview",
+      "leadsTitle": "Leads by status",
+      "leadsTotal": "{count, plural, =0 {No leads yet} one {# lead in total} other {# leads in total}}",
+      "assessmentsTitle": "Assessments in the last 7 days",
+      "assessmentsTotal": "{count, plural, =0 {No assessments requested} one {# assessment requested} other {# assessments requested}}",
+      "projectsTitle": "Active projects",
+      "projectsTotal": "{count, plural, =0 {No active projects} one {# active project} other {# active projects}}",
+      "allLeads": "All leads",
+      "allAssessments": "All assessments",
+      "allProjects": "All projects",
+      "openTasks": "{count, plural, =0 {No open tasks} one {# open task} other {# open tasks}}",
+      "target": "Target {date}",
+      "noTarget": "No target date"
+    },
+    "proposalStatuses": {
+      "DRAFT": "Draft",
+      "SENT": "Sent",
+      "ACCEPTED": "Accepted",
+      "REJECTED": "Rejected",
+      "EXPIRED": "Expired"
+    },
+    "projectStatuses": {
+      "PLANNED": "Planned",
+      "IN_PROGRESS": "In progress",
+      "ON_HOLD": "On hold",
+      "IN_REVIEW": "In review",
+      "COMPLETED": "Completed",
+      "CANCELLED": "Cancelled"
+    },
+    "milestoneStatuses": {
+      "PLANNED": "Planned",
+      "IN_PROGRESS": "In progress",
+      "DONE": "Done"
+    },
+    "taskStatuses": {
+      "TODO": "To do",
+      "IN_PROGRESS": "In progress",
+      "DONE": "Done"
+    },
+    "proposal": {
+      "title": "Proposal",
+      "newTitle": "New proposal",
+      "for": "For {name}",
+      "back": "Back to the lead",
+      "editTitle": "Edit the draft",
+      "statusTitle": "Status",
+      "documentTitle": "Document",
+      "print": "Print or save as PDF",
+      "printHint": "The document prints on its own, in its own language. Send the PDF yourself, then record what happened here.",
+      "lockedNote": "This proposal has been sent, so it can no longer be edited.",
+      "pastValidity": "The validity date has passed. Mark the proposal as expired if the customer did not accept it.",
+      "noStatusChange": "No further status changes.",
+      "createdBy": "Created by {name}",
+      "sentOn": "Sent on {date}",
+      "decidedOn": "Decided on {date}",
+      "fields": {
+        "title": "Title",
+        "locale": "Language of the proposal",
+        "localeHint": "The document is written and printed in this language.",
+        "summary": "Summary",
+        "items": "Scope of work",
+        "itemsHint": "One item per line, up to 30.",
+        "notes": "Notes (optional)",
+        "notesHint": "For example payment terms or what is not included.",
+        "amount": "Total amount",
+        "amountHint": "Use a dot for decimals, for example 1500.50.",
+        "currency": "Currency",
+        "validUntil": "Valid until"
+      },
+      "languages": {
+        "en": "English",
+        "ar": "Arabic"
+      },
+      "currencies": {
+        "USD": "USD (US dollar)",
+        "SAR": "SAR (Saudi riyal)",
+        "AED": "AED (UAE dirham)",
+        "JOD": "JOD (Jordanian dinar)"
+      },
+      "create": "Create proposal",
+      "save": "Save draft",
+      "result": {
+        "saved": "Saved.",
+        "invalid": "Please check the highlighted fields.",
+        "notFound": "This proposal or lead does not exist.",
+        "notEditable": "This proposal has been sent and can no longer be edited.",
+        "forbidden": "You do not have permission to change proposals.",
+        "error": "Could not save. Please try again."
+      },
+      "errors": {
+        "required": "This field is required.",
+        "tooLong": "This is too long.",
+        "amount": "Enter a positive amount up to 1,000,000 with no more decimals than the currency allows.",
+        "date": "Enter a valid date.",
+        "pastDate": "The date cannot be in the past."
+      },
+      "markAs": {
+        "DRAFT": "Back to draft",
+        "SENT": "Mark as sent",
+        "ACCEPTED": "Mark as accepted",
+        "REJECTED": "Mark as rejected",
+        "EXPIRED": "Mark as expired"
+      },
+      "statusResult": {
+        "saved": "Status updated.",
+        "invalid": "Please try again.",
+        "notFound": "This proposal does not exist.",
+        "notAllowed": "This change is not possible from the current status.",
+        "forbidden": "You do not have permission to change proposals.",
+        "error": "Could not update the status. Please try again."
+      },
+      "printTitle": "Print"
+    },
+    "projects": {
+      "title": "Projects",
+      "count": "{count, plural, =0 {No projects} one {# project} other {# projects}}",
+      "filters": {
+        "label": "Filter projects",
+        "status": "Status",
+        "allStatuses": "All statuses",
+        "apply": "Apply"
+      },
+      "columns": {
+        "name": "Project",
+        "customer": "Customer",
+        "status": "Status",
+        "owner": "Owner",
+        "targetDate": "Target date",
+        "openTasks": "Open tasks"
+      },
+      "empty": "No projects match this filter. Projects are started from a converted lead.",
+      "noOwner": "Nobody",
+      "pagination": {
+        "label": "Pages",
+        "previous": "Previous",
+        "next": "Next",
+        "page": "Page {page} of {pageCount}"
+      }
+    },
+    "project": {
+      "back": "All projects",
+      "customer": "Customer",
+      "fromLead": "Open the lead",
+      "proposal": "Proposal",
+      "owner": "Owner",
+      "nobody": "Nobody",
+      "detailsTitle": "Project details",
+      "completedOn": "Completed on {date}",
+      "fields": {
+        "name": "Project name",
+        "status": "Status",
+        "owner": "Owner",
+        "startDate": "Start date",
+        "targetDate": "Target date",
+        "proposal": "Based on the proposal",
+        "proposalNone": "No proposal"
+      },
+      "save": "Save",
+      "create": "Start project",
+      "milestonesTitle": "Milestones",
+      "noMilestones": "No milestones yet.",
+      "addMilestone": "Add milestone",
+      "milestoneTitle": "Milestone",
+      "dueDate": "Due date",
+      "due": "Due {date}",
+      "tasksTitle": "Tasks",
+      "noTasks": "No tasks yet.",
+      "addTask": "Add task",
+      "taskTitle": "Task",
+      "milestone": "Milestone",
+      "noMilestone": "No milestone",
+      "assignee": "Assigned to",
+      "internal": "Internal (hidden from the customer)",
+      "internalBadge": "Internal",
+      "statusOf": "Status of {title}",
+      "updateStatus": "Update",
+      "deliverablesTitle": "Deliverables",
+      "noDeliverables": "No deliverables yet.",
+      "addDeliverable": "Add deliverable",
+      "deliverableTitle": "Title",
+      "url": "Link",
+      "urlHint": "An https link, for example a shared folder, a design file or a staging website.",
+      "visible": "Visible to the customer (once the customer portal exists)",
+      "visibleBadge": "Visible to the customer",
+      "remove": "Remove",
+      "removeNamed": "Remove {title}",
+      "opensInNewTab": "(opens in a new tab)",
+      "notesTitle": "Internal notes",
+      "notesHint": "Never shown to the customer.",
+      "noNotes": "No notes yet.",
+      "note": "Note",
+      "addNote": "Add note",
+      "by": "{date} · {name}",
+      "result": {
+        "saved": "Saved.",
+        "invalid": "Please check the highlighted fields.",
+        "notFound": "This project or item does not exist.",
+        "forbidden": "You do not have permission to change projects.",
+        "error": "Could not save. Please try again."
+      },
+      "errors": {
+        "required": "This field is required.",
+        "tooLong": "This is too long.",
+        "date": "Enter a valid date.",
+        "dateOrder": "The target date cannot be before the start date.",
+        "url": "Enter an https link without a user name or password."
+      },
+      "editTitle": "Edit project"
     }
   },
   "assessmentPage": {
@@ -1242,5 +1491,16 @@
       "title": "This report link does not work",
       "body": "The link may have expired or been replaced by a newer one. Reply to the email you received, or contact us, and we will send you a new link."
     }
+  },
+  "proposalDocument": {
+    "label": "Proposal",
+    "preparedFor": "Prepared for",
+    "date": "Date",
+    "validUntil": "Valid until",
+    "summary": "Summary",
+    "scope": "Scope of work",
+    "total": "Total",
+    "notes": "Notes",
+    "footer": "This proposal is valid until {date}."
   }
 }

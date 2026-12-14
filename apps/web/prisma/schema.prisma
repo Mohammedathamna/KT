@@ -64,6 +64,10 @@ model User {
   assessments     Assessment[]         @relation("AssessmentRequester")
   editedReports   AIReport[]           @relation("ReportEditor")
   approvedReports AIReport[]           @relation("ReportApprover")
+  proposals       Proposal[]           @relation("ProposalCreator")
+  ownedProjects   Project[]            @relation("ProjectOwner")
+  assignedTasks   ProjectTask[]        @relation("TaskAssignee")
+  projectNotes    ProjectNote[]
 
   @@index([platformRole])
 }
@@ -88,15 +92,18 @@ model Organization {
   /// ISO 3166-1 alpha-2.
   country             String?          @db.Char(2)
   defaultLocale       Locale           @default(en)
-  /// Filled when a lead is converted (CRM module, milestone M6).
-  convertedFromLeadId String?          @db.Uuid
+  /// Filled when a lead is converted (CRM module, decision 0015). Unique: a lead converts once.
+  convertedFromLeadId String?          @unique @db.Uuid
   createdAt           DateTime         @default(now())
   updatedAt           DateTime         @updatedAt
   deletedAt           DateTime?
 
-  members     OrganizationMember[]
-  websites    Website[]
-  assessments Assessment[]
+  convertedFromLead Lead?                @relation(fields: [convertedFromLeadId], references: [id], onDelete: SetNull)
+  members           OrganizationMember[]
+  websites          Website[]
+  assessments       Assessment[]
+  proposals         Proposal[]
+  projects          Project[]
 }
 
 model OrganizationMember {
@@ -393,11 +400,14 @@ model Lead {
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
 
-  assignedTo  User?        @relation("LeadAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
-  contacts    Contact[]
-  activities  Activity[]
-  websites    Website[]
-  assessments Assessment[]
+  assignedTo   User?         @relation("LeadAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  contacts     Contact[]
+  activities   Activity[]
+  websites     Website[]
+  assessments  Assessment[]
+  proposals    Proposal[]
+  /// The customer organization created from this lead (decision 0015).
+  organization Organization?
 
   @@index([status, createdAt])
   @@index([assignedToId])
@@ -686,4 +696,168 @@ model ReportShareLink {
   report AIReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
 
   @@index([reportId])
+}
+
+// ---------------------------------------------------------------------------
+// Sales and projects (docs/DATABASE.md 4.5, decision 0015)
+// ---------------------------------------------------------------------------
+
+enum ProposalStatus {
+  DRAFT
+  SENT
+  ACCEPTED
+  REJECTED
+  EXPIRED
+}
+
+/// ISO 4217 codes allowed in proposals (decision 0015).
+enum Currency {
+  USD
+  SAR
+  AED
+  JOD
+}
+
+/// A priced offer to a lead, written in one language and printed to PDF by the team.
+model Proposal {
+  id             String         @id @default(uuid(7)) @db.Uuid
+  leadId         String         @db.Uuid
+  /// Filled when the lead is converted; leadId is kept for history.
+  organizationId String?        @db.Uuid
+  locale         Locale
+  title          String
+  /// { summary, items: string[], notes } in the proposal's language.
+  scope          Json
+  /// Minor units of the currency (cents; fils for JOD).
+  amountMinor    Int
+  currency       Currency
+  status         ProposalStatus @default(DRAFT)
+  validUntil     DateTime       @db.Date
+  sentAt         DateTime?
+  /// When it was accepted, rejected or marked expired.
+  decidedAt      DateTime?
+  createdById    String?        @db.Uuid
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  lead         Lead          @relation(fields: [leadId], references: [id], onDelete: Cascade)
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  createdBy    User?         @relation("ProposalCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  projects     Project[]
+
+  @@index([leadId])
+  @@index([organizationId])
+  @@index([status])
+}
+
+enum ProjectStatus {
+  PLANNED
+  IN_PROGRESS
+  ON_HOLD
+  IN_REVIEW
+  COMPLETED
+  CANCELLED
+}
+
+enum MilestoneStatus {
+  PLANNED
+  IN_PROGRESS
+  DONE
+}
+
+enum TaskStatus {
+  TODO
+  IN_PROGRESS
+  DONE
+}
+
+model Project {
+  id             String        @id @default(uuid(7)) @db.Uuid
+  organizationId String        @db.Uuid
+  proposalId     String?       @db.Uuid
+  name           String
+  status         ProjectStatus @default(PLANNED)
+  startDate      DateTime?     @db.Date
+  targetDate     DateTime?     @db.Date
+  completedAt    DateTime?
+  ownerId        String?       @db.Uuid
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  organization Organization       @relation(fields: [organizationId], references: [id], onDelete: Restrict)
+  proposal     Proposal?          @relation(fields: [proposalId], references: [id], onDelete: SetNull)
+  owner        User?              @relation("ProjectOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  milestones   ProjectMilestone[]
+  tasks        ProjectTask[]
+  deliverables Deliverable[]
+  notes        ProjectNote[]
+
+  @@index([organizationId])
+  @@index([status, updatedAt])
+}
+
+model ProjectMilestone {
+  id        String          @id @default(uuid(7)) @db.Uuid
+  projectId String          @db.Uuid
+  title     String
+  dueDate   DateTime?       @db.Date
+  status    MilestoneStatus @default(PLANNED)
+  order     Int
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+
+  project Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  tasks   ProjectTask[]
+
+  @@index([projectId, order])
+}
+
+model ProjectTask {
+  id          String     @id @default(uuid(7)) @db.Uuid
+  projectId   String     @db.Uuid
+  milestoneId String?    @db.Uuid
+  title       String
+  status      TaskStatus @default(TODO)
+  assigneeId  String?    @db.Uuid
+  dueDate     DateTime?  @db.Date
+  /// Hidden from the customer portal. True by default (decision 0015).
+  isInternal  Boolean    @default(true)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  project   Project           @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  milestone ProjectMilestone? @relation(fields: [milestoneId], references: [id], onDelete: SetNull)
+  assignee  User?             @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: SetNull)
+
+  @@index([projectId, status])
+  @@index([assigneeId])
+}
+
+/// A link to delivered work (decision 0015: links only until file storage is chosen).
+model Deliverable {
+  id                String   @id @default(uuid(7)) @db.Uuid
+  projectId         String   @db.Uuid
+  title             String
+  /// An https URL.
+  url               String
+  visibleToCustomer Boolean  @default(false)
+  createdAt         DateTime @default(now())
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+}
+
+/// Internal notes, never visible to customers.
+model ProjectNote {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  projectId String   @db.Uuid
+  body      String
+  authorId  String?  @db.Uuid
+  createdAt DateTime @default(now())
+
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  author  User?   @relation(fields: [authorId], references: [id], onDelete: SetNull)
+
+  @@index([projectId, createdAt])
 }

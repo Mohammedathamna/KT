@@ -209,6 +209,17 @@ Created in M5 (decision 0013, migration `20261214150000_ai_reports`). One report
 
 **ProjectNote** — internal notes, never visible to customers.
 
+Since M6 (decision 0015, migration `20261215090000_projects`):
+- `Organization.convertedFromLeadId` is unique, with a foreign key to `Lead`, so a lead converts once.
+- **Proposal** is written in one language: `locale`. `scope` is `{ summary, items: string[], notes }` in that language. It also has `decidedAt` (accepted, rejected or expired) and `createdById`.
+  - `currency` is an enum: USD, SAR, AED, JOD (JOD in fils, 1/1000).
+  - A CHECK keeps `amountMinor` between 0 and 1,000,000,000.
+- `MilestoneStatus` is PLANNED, IN_PROGRESS, DONE.
+- `ProjectTask.isInternal` defaults to **true**.
+- **Deliverable** has `url` only (a CHECK requires `https://`) and `visibleToCustomer` (default false). `storageKey` waits for the file storage decision.
+- `ProjectNote` has `authorId`.
+- A `Project` cannot be deleted while its organization exists (`ON DELETE RESTRICT` on the organization).
+
 ## 4.6 Content (bilingual)
 
 Content tables have a main table and a translation table:

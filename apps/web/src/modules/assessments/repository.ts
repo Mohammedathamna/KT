@@ -381,3 +381,9 @@ export function findLeadAssessments(leadId: string) {
     select: { id: true, status: true, overallScore: true, createdAt: true, website: { select: { host: true } } },
   });
 }
+
+/** Assessments requested since a moment, counted by status (admin overview). */
+export async function countAssessmentsSince(since: Date) {
+  const rows = await getDb().assessment.groupBy({ by: ["status"], where: { createdAt: { gte: since } }, _count: { _all: true } });
+  return rows.map((row) => ({ status: row.status, count: row._count._all }));
+}

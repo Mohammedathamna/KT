@@ -127,10 +127,10 @@ Rules:
 |---|---|---|
 | identity | Users, sessions, platform roles, organizations, memberships | MVP |
 | content | Services, case studies (Our Work), insights, bilingual content | MVP |
-| crm | Leads, contacts, activities, statuses, follow-up reminders | MVP |
+| crm | Leads, contacts, activities, statuses, follow-up reminders, proposals, conversion of a won lead into a customer organization (decision 0015) | MVP |
 | assessments | Websites, assessment requests, status, communication with the assessment service, stored results | MVP |
 | reports | AI report generation, report links, export | MVP |
-| projects | Proposals, projects, milestones, tasks, deliverables | MVP (basics) |
+| projects | Projects of customer organizations: milestones, tasks, link deliverables, internal notes (decision 0015) | MVP (basics) |
 | notifications | Email and in-app notifications | MVP |
 | audit | Audit log of important actions | MVP |
 | portal | Customer-facing views | Phase 3 |

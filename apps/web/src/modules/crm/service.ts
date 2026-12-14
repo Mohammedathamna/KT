@@ -6,6 +6,7 @@ import { type AdminActor, assertPermission } from "@/modules/identity";
 import { enqueueNewLeadNotification } from "@/modules/notifications";
 import {
   addLeadNote,
+  countLeadsByStatus,
   createLeadFromForm,
   findLeadById,
   findLeads,
@@ -80,6 +81,11 @@ export async function listLeads(actor: AdminActor, query: LeadListQuery) {
   assertPermission(actor, "crm.read");
   const { total, leads } = await findLeads(query);
   return { total, leads, page: query.page, pageCount: Math.max(1, Math.ceil(total / LEADS_PAGE_SIZE)) };
+}
+
+export async function getLeadCountsByStatus(actor: AdminActor) {
+  assertPermission(actor, "crm.read");
+  return countLeadsByStatus();
 }
 
 export async function getLeadDetail(actor: AdminActor, leadId: string) {

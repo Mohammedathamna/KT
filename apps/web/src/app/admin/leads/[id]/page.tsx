@@ -3,10 +3,22 @@ import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
+import { Detail, Panel } from "@/components/admin/panel";
 import { ArrowBackIcon } from "@/components/ui";
 import { getLeadAssessments } from "@/modules/assessments";
-import { getLeadDetail, LeadAssignmentForm, LeadFollowUpForm, LeadNoteForm, LeadStatusForm } from "@/modules/crm";
+import {
+  amountMajor,
+  canConvertLead,
+  ConvertLeadForm,
+  getLeadDetail,
+  LeadAssignmentForm,
+  LeadFollowUpForm,
+  LeadNoteForm,
+  LeadStatusForm,
+  type ProposalStatus,
+} from "@/modules/crm";
 import { hasPermission, listTeamMembers, requireAdminPage } from "@/modules/identity";
+import { getOrganizationProjects, StartProjectForm } from "@/modules/projects";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -16,37 +28,26 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations("admin.leads"))("title") };
 }
 
-function Panel({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="flex flex-col gap-4 rounded-xl bg-white p-5" aria-label={title}>
-      <h2 className="text-lg font-bold">{title}</h2>
-      {children}
-    </section>
-  );
-}
-
-function Detail({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="grid grid-cols-[10rem_1fr] gap-2">
-      <dt className="text-slate">{label}</dt>
-      <dd>{children}</dd>
-    </div>
-  );
-}
-
-/** One lead: contact, details, message, status, assignment, follow-up, notes and history. */
+/**
+ * One lead: contact, details, message, proposals, customer and projects (decision 0015),
+ * status, assignment, follow-up, notes and history.
+ */
 export default async function LeadPage({ params }: PageProps) {
   const actor = await requireAdminPage("crm.read");
   const lead = await getLeadDetail(actor, (await params).id);
   if (!lead) notFound();
 
   const canWrite = hasPermission(actor, "crm.write");
-  const team = canWrite ? await listTeamMembers(actor) : [];
+  const canStartProject = hasPermission(actor, "projects.write");
+  const team = canWrite || canStartProject ? await listTeamMembers(actor) : [];
+  const organization = lead.organization;
+  const customerWork = organization && hasPermission(actor, "projects.read") ? await getOrganizationProjects(actor, organization.id) : null;
   const assessments = hasPermission(actor, "assessments.read") ? await getLeadAssessments(actor, lead.id) : null;
   const t = await getTranslations("admin");
   const format = await getFormatter();
   const primary = lead.contacts[0];
   const notGiven = <span className="text-slate">{t("lead.notGiven")}</span>;
+  const linkClasses = "font-medium text-blue underline underline-offset-4";
 
   return (
     <div className="flex flex-col gap-6">
@@ -114,6 +115,78 @@ export default async function LeadPage({ params }: PageProps) {
             </Panel>
           ) : null}
 
+          <Panel title={t("lead.proposalsTitle")}>
+            {lead.proposals.length === 0 ? <p className="text-sm text-slate">{t("lead.noProposals")}</p> : null}
+            {lead.proposals.length > 0 ? (
+              <ul className="flex flex-col gap-2 text-sm">
+                {lead.proposals.map((proposal) => (
+                  <li key={proposal.id} className="flex flex-wrap justify-between gap-2">
+                    <Link href={`/admin/proposals/${proposal.id}`} className={linkClasses}>
+                      {proposal.title}
+                    </Link>
+                    <span className="flex flex-wrap gap-x-3">
+                      <span>{t(`proposalStatuses.${proposal.status}`)}</span>
+                      <span className="font-semibold tabular-nums">
+                        {format.number(amountMajor(proposal.amountMinor, proposal.currency), { style: "currency", currency: proposal.currency })}
+                      </span>
+                      <span className="text-slate">
+                        {t("lead.validUntil", { date: format.dateTime(proposal.validUntil, { dateStyle: "medium", timeZone: "UTC" }) })}
+                      </span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {canWrite ? (
+              <Link href={`/admin/proposals/new?lead=${lead.id}`} className={`${linkClasses} w-fit`}>
+                {t("lead.newProposal")}
+              </Link>
+            ) : null}
+          </Panel>
+
+          <Panel title={t("lead.customerTitle")}>
+            {organization ? (
+              <>
+                <p className="text-sm">{t("lead.convertedTo", { name: organization.name })}</p>
+                {customerWork ? (
+                  <div className="flex flex-col gap-3">
+                    <h3 className="font-bold">{t("lead.projectsTitle")}</h3>
+                    {customerWork.projects.length === 0 ? <p className="text-sm text-slate">{t("lead.noProjects")}</p> : null}
+                    {customerWork.projects.length > 0 ? (
+                      <ul className="flex flex-col gap-1 text-sm">
+                        {customerWork.projects.map((project) => (
+                          <li key={project.id} className="flex flex-wrap justify-between gap-2">
+                            <Link href={`/admin/projects/${project.id}`} className={linkClasses}>
+                              {project.name}
+                            </Link>
+                            <span>{t(`projectStatuses.${project.status}`)}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : null}
+                    {canStartProject ? (
+                      <>
+                        <h3 className="font-bold">{t("lead.startProject")}</h3>
+                        <StartProjectForm organizationId={organization.id} leadId={lead.id} proposals={customerWork.proposals} team={team} />
+                      </>
+                    ) : null}
+                  </div>
+                ) : null}
+              </>
+            ) : canWrite && canConvertLead(lead.status, false) ? (
+              <ConvertLeadForm
+                leadId={lead.id}
+                defaults={{
+                  name: lead.businessName ?? primary?.name ?? "",
+                  country: lead.country && /^[A-Za-z]{2}$/.test(lead.country) ? lead.country.toUpperCase() : "",
+                  defaultLocale: lead.locale,
+                }}
+              />
+            ) : (
+              <p className="text-sm text-slate">{t("lead.convertHint")}</p>
+            )}
+          </Panel>
+
           <Panel title={t("lead.activityTitle")}>
             <ol className="flex flex-col gap-4 text-sm">
               {lead.activities.map((activity) => {
@@ -131,6 +204,10 @@ export default async function LeadPage({ params }: PageProps) {
                       {meta.lostReason ? <span className="block">{t("lead.activity.lostReason", { reason: meta.lostReason })}</span> : null}
                     </>
                   );
+                } else if (activity.type === "SYSTEM" && meta.event === "converted") {
+                  text = t("lead.activity.converted", { name: meta.name ?? "" });
+                } else if (activity.type === "SYSTEM" && meta.event === "proposal_status" && meta.status) {
+                  text = t("lead.activity.proposalStatus", { title: meta.title ?? "", status: t(`proposalStatuses.${meta.status as ProposalStatus}`) });
                 } else if (activity.type === "SYSTEM" && meta.event === "report_sent") {
                   text = t("lead.activity.reportSent");
                 } else if (activity.type === "SYSTEM" && meta.event === "assessment_failed") {
