@@ -131,6 +131,8 @@ export default async function LeadPage({ params }: PageProps) {
                       {meta.lostReason ? <span className="block">{t("lead.activity.lostReason", { reason: meta.lostReason })}</span> : null}
                     </>
                   );
+                } else if (activity.type === "SYSTEM" && meta.event === "report_sent") {
+                  text = t("lead.activity.reportSent");
                 } else if (activity.type === "SYSTEM" && meta.event === "assessment_failed") {
                   text = t("lead.activity.assessmentFailed");
                 } else if (activity.type === "SYSTEM" && meta.event === "created") {

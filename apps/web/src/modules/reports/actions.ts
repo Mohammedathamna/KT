@@ -1,10 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { currentRequestContext, requireAdminAction } from "@/modules/identity";
+import { logger } from "@/lib/logger";
+import { currentRequestContext, ForbiddenError, requireAdminAction } from "@/modules/identity";
 import { approveAndSendReport, editReport, regenerateReport, revokeReportLinks } from "./admin";
 
 /** Server actions of the reports module (team review, decision 0013): thin wrappers around admin.ts. */
+
+const log = logger.child({ component: "reports" });
 
 export type ReportActionState =
   | { status: "idle" }
@@ -17,8 +20,10 @@ async function run(formData: FormData, action: (reportId: string, values: Record
   let result: ReportActionState;
   try {
     result = await action(reportId, Object.fromEntries(formData.entries()));
-  } catch {
-    return { status: "forbidden" };
+  } catch (error) {
+    if (error instanceof ForbiddenError || (error instanceof Error && error.message === "Not signed in to the admin")) return { status: "forbidden" };
+    log.error({ err: error, reportId }, "report action failed");
+    return { status: "error" };
   }
   revalidatePath(`/admin/reports/${reportId}`);
   revalidatePath("/admin/reports");
@@ -42,12 +47,7 @@ export async function regenerateReportAction(_previous: ReportActionState, formD
 export async function approveAndSendReportAction(_previous: ReportActionState, formData: FormData): Promise<ReportActionState> {
   return run(formData, async (reportId) => {
     const actor = await requireAdminAction("reports.review");
-    try {
-      return (await approveAndSendReport(actor, reportId, await currentRequestContext())) ? { status: "sending" } : { status: "not-draft" };
-    } catch (error) {
-      if (error instanceof Error && error.message.startsWith("Missing permission")) throw error;
-      return { status: "error" };
-    }
+    return (await approveAndSendReport(actor, reportId, await currentRequestContext())) ? { status: "sending" } : { status: "not-draft" };
   });
 }
 

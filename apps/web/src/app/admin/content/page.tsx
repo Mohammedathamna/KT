@@ -45,9 +45,9 @@ export default async function ContentPage() {
           {services.map((service) => (
             <li key={service.key} className="flex flex-wrap justify-between gap-2">
               <Link href={`/admin/content/services/${service.key}`} className={linkClass}>
-                {titleOf(service.translations)}
+                {service.translations.length > 0 ? titleOf(service.translations) : service.key}
               </Link>
-              <span className="text-slate">{t("updated", { date: format.dateTime(service.updatedAt, { dateStyle: "medium" }) })}</span>
+              {service.updatedAt ? <span className="text-slate">{t("updated", { date: format.dateTime(service.updatedAt, { dateStyle: "medium" }) })}</span> : null}
             </li>
           ))}
         </ul>

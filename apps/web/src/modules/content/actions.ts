@@ -2,11 +2,14 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { logger } from "@/lib/logger";
 import { currentRequestContext, requireAdminAction } from "@/modules/identity";
 import type { FieldErrors } from "./admin-form";
 import { saveCaseStudyFromForm, saveInsightFromForm, saveServiceFromForm } from "./admin";
 
 /** Server actions for content management (decision 0014): thin wrappers around admin.ts. */
+
+const log = logger.child({ component: "content" });
 
 export type ContentFormState =
   | { status: "idle" }
@@ -28,7 +31,13 @@ async function run(formData: FormData, save: Save, adminPath: (id: string) => st
     return { status: "forbidden" };
   }
   const values = Object.fromEntries(formData.entries());
-  const result = await save(actor, values, await currentRequestContext());
+  let result;
+  try {
+    result = await save(actor, values, await currentRequestContext());
+  } catch (error) {
+    log.error({ err: error }, "content save failed");
+    return { status: "error" };
+  }
   // The form shows these values again after the action (React resets a form to its defaults).
   const echoed = Object.fromEntries(Object.entries(values).flatMap(([key, value]) => (typeof value === "string" ? [[key, value.slice(0, 20000)]] : [])));
   if (result.status === "invalid") return { status: "invalid", errors: result.errors, values: echoed };

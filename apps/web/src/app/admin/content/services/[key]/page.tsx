@@ -20,8 +20,7 @@ export default async function EditServicePage({ params }: PageProps) {
   const service = await getServiceForEdit(actor, key);
   if (!service) notFound();
   // The stored copy, or the catalog text for a language that has no row yet.
-  const serviceKey = service.key as Parameters<typeof getServiceCopy>[1];
-  const [en, ar] = await Promise.all([getServiceCopy("en", serviceKey), getServiceCopy("ar", serviceKey)]);
+  const [en, ar] = await Promise.all([getServiceCopy("en", service.key), getServiceCopy("ar", service.key)]);
   const t = await getTranslations("admin.content");
   return (
     <ContentEditFrame back={t("back")} title={`${t("editService")}: ${en.title}`} note={t("serviceNote")}>

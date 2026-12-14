@@ -32,6 +32,7 @@ export async function editReport(actor: AdminActor, reportId: string, values: Re
   const edited: ReportContent = applyEdits(report.content, values);
   const parsed = reportContentSchema.safeParse(edited);
   if (!parsed.success || !edited.executiveSummary) return { status: "invalid" };
+  if (allText(edited).split("\n").some((text) => text.length > 5000) || edited.executiveSummary.length > 2000) return { status: "invalid" };
   const blocked = findBlockedPhrases(allText(edited));
   if (blocked.length > 0) return { status: "blocked", count: blocked.length };
   return (await saveEdits(reportId, parsed.data, actor.userId, context)) ? { status: "saved" } : { status: "not-draft" };

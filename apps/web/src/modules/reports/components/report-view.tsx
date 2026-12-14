@@ -1,4 +1,4 @@
-import { useFormatter, useTranslations } from "next-intl";
+import { getFormatter, getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/cn";
 import type { ReportContent } from "../schemas";
@@ -41,10 +41,12 @@ function evidenceEntries(evidence: unknown): [string, string][] {
  * The report itself (decision 0013): used on the visitor's page and in the team's review.
  * Every issue lists the findings it rests on, with severity and evidence; suggestions are
  * marked as unverified; limitations are always shown. Styled for screen and for print.
+ * A server component: headings, dates and numbers follow the report's language.
  */
-export function ReportView({ locale, host, measuredAt, overallScore, isPartial, categories, limitations, findings, content, note }: ReportViewProps) {
-  const t = useTranslations("report");
-  const format = useFormatter();
+export async function ReportView({ locale, host, measuredAt, overallScore, isPartial, categories, limitations, findings, content, note }: ReportViewProps) {
+  // Always the report's own language, also inside the admin (whose language may differ).
+  const t = await getTranslations({ locale, namespace: "report" });
+  const format = await getFormatter({ locale });
   const byId = new Map(findings.map((finding) => [finding.id, finding]));
   const title = (finding: ReportFinding) => {
     const text = (finding.title ?? {}) as { en?: string; ar?: string };

@@ -780,7 +780,8 @@
         "note": "ملاحظة",
         "system": "النظام",
         "by": "بواسطة {name}",
-        "assessmentFailed": "فشل فحص الموقع"
+        "assessmentFailed": "فشل فحص الموقع",
+        "reportSent": "أُرسل تقرير الفحص إلى جهة الاتصال بالبريد"
       },
       "result": {
         "saved": "تم الحفظ.",

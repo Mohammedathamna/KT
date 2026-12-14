@@ -780,7 +780,8 @@
         "note": "Note",
         "system": "System",
         "by": "by {name}",
-        "assessmentFailed": "The website assessment failed"
+        "assessmentFailed": "The website assessment failed",
+        "reportSent": "The assessment report was emailed to the contact"
       },
       "result": {
         "saved": "Saved.",

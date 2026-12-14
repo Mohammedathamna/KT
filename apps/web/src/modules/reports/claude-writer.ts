@@ -33,16 +33,19 @@ function getClient(apiKey: string): Anthropic {
 }
 
 export async function writeWithClaude(input: { apiKey: string; model: string; data: string; previousProblems?: string[] }): Promise<WriterResult> {
-  const response = await getClient(input.apiKey).beta.messages.parse({
+  // Streaming: thinking plus a full report can be long, and a long non-streaming request would time out.
+  const response = await getClient(input.apiKey)
+    .beta.messages.stream({
     model: input.model,
-    max_tokens: 16000,
+    max_tokens: 64000,
     betas: ["server-side-fallback-2026-07-01"],
     fallbacks: "default",
     thinking: { type: "adaptive" },
     output_config: { effort: "high", format: betaZodOutputFormat(modelReportSchema) },
     system: SYSTEM_PROMPT,
     messages: [{ role: "user", content: userMessage(input.data, input.previousProblems) }],
-  });
+  })
+    .finalMessage();
 
   const usage = { inputTokens: response.usage.input_tokens, outputTokens: response.usage.output_tokens };
   if (response.stop_reason === "refusal") throw new WriterError("refusal", usage);

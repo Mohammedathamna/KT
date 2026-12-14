@@ -11,11 +11,11 @@ import type { ServiceCopy } from "./service-copy";
  * removed from the item; items themselves are never deleted (archive instead).
  */
 
-export type SaveOutcome = { status: "saved"; id: string } | { status: "slugTaken"; locale: "en" | "ar" } | { status: "notFound" };
+export type SaveOutcome = { status: "saved"; id: string } | { status: "slugTaken"; locale: "en" | "ar" | null } | { status: "notFound" };
 
-function slugConflict(error: unknown): "en" | "ar" | null {
-  if (!(error instanceof Prisma.PrismaClientKnownRequestError) || error.code !== "P2002") return null;
-  return JSON.stringify(error.meta ?? {}).includes("slug") ? "en" : null;
+/** A slug taken between the check and the save (two saves at once): the language is not known. */
+function slugRace(error: unknown): boolean {
+  return error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002" && JSON.stringify(error.meta ?? {}).includes("slug");
 }
 
 export function listCaseStudiesForAdmin() {
@@ -108,8 +108,7 @@ export async function saveCaseStudy(id: string | null, input: CaseStudyInput, ac
       return { status: "saved", id: item.id } as const;
     });
   } catch (error) {
-    const locale = slugConflict(error);
-    if (locale) return { status: "slugTaken", locale };
+    if (slugRace(error)) return { status: "slugTaken", locale: null };
     throw error;
   }
 }
@@ -148,8 +147,7 @@ export async function saveInsight(id: string | null, input: InsightInput, actorI
       return { status: "saved", id: item.id } as const;
     });
   } catch (error) {
-    const locale = slugConflict(error);
-    if (locale) return { status: "slugTaken", locale };
+    if (slugRace(error)) return { status: "slugTaken", locale: null };
     throw error;
   }
 }

@@ -26,7 +26,12 @@ const isUuid = (value: string) => z.uuid().safeParse(value).success;
 
 export async function listContentForAdmin(actor: AdminActor) {
   assertPermission(actor, "content.write");
-  const [caseStudies, insights, services] = await Promise.all([listCaseStudiesForAdmin(), listInsightsForAdmin(), listServicesForAdmin()]);
+  const [caseStudies, insights, rows] = await Promise.all([listCaseStudiesForAdmin(), listInsightsForAdmin(), listServicesForAdmin()]);
+  // Every fixed service is listed, also before the seed has created its row.
+  const services = serviceKeys.map((key) => {
+    const row = rows.find((candidate) => candidate.key === key);
+    return { key, updatedAt: row?.updatedAt ?? null, translations: row?.translations ?? [] };
+  });
   return { caseStudies, insights, services };
 }
 
@@ -40,9 +45,13 @@ export async function getInsightForEdit(actor: AdminActor, id: string) {
   return isUuid(id) ? findInsightForEdit(id) : null;
 }
 
+/** A fixed service key, with its stored row when there is one (saving creates it). */
 export async function getServiceForEdit(actor: AdminActor, key: string) {
   assertPermission(actor, "content.write");
-  return (serviceKeys as readonly string[]).includes(key) ? findServiceForEdit(key) : null;
+  const serviceKey = serviceKeys.find((candidate) => candidate === key);
+  if (!serviceKey) return null;
+  const row = await findServiceForEdit(serviceKey);
+  return { key: serviceKey, updatedAt: row?.updatedAt ?? null };
 }
 
 export async function saveCaseStudyFromForm(actor: AdminActor, id: string | null, values: Record<string, unknown>, context: RequestContext): Promise<ContentSaveResult> {
@@ -51,7 +60,7 @@ export async function saveCaseStudyFromForm(actor: AdminActor, id: string | null
   const form = readCaseStudyForm(values, new Date());
   if (!form.ok) return { status: "invalid", errors: form.errors };
   const outcome = await saveCaseStudy(id, form.data, actor.userId, context);
-  if (outcome.status === "slugTaken") return { status: "invalid", errors: { [`${outcome.locale}.slug`]: "slugTaken" } };
+  if (outcome.status === "slugTaken") return { status: "invalid", errors: { [outcome.locale ? `${outcome.locale}.slug` : "form"]: "slugTaken" } };
   return outcome;
 }
 
@@ -61,7 +70,7 @@ export async function saveInsightFromForm(actor: AdminActor, id: string | null, 
   const form = readInsightForm(values, new Date());
   if (!form.ok) return { status: "invalid", errors: form.errors };
   const outcome = await saveInsight(id, form.data, actor.userId, context);
-  if (outcome.status === "slugTaken") return { status: "invalid", errors: { [`${outcome.locale}.slug`]: "slugTaken" } };
+  if (outcome.status === "slugTaken") return { status: "invalid", errors: { [outcome.locale ? `${outcome.locale}.slug` : "form"]: "slugTaken" } };
   return outcome;
 }
 
