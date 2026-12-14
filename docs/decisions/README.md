@@ -27,7 +27,7 @@ Write a record for decisions about architecture, data ownership, security, langu
 | [0009](0009-bilingual-shell-and-ui-foundation.md) | Bilingual shell and UI foundation choices | Accepted | 2026-12-10 |
 | [0010](0010-public-website-content-seo-and-csp.md) | Public website: content sources, SEO and Content-Security-Policy | Accepted | 2026-12-12 |
 | [0011](0011-sign-in-lead-capture-and-notifications.md) | Sign-in, lead capture and notifications | Accepted | 2026-12-13 |
-| [0012](0012-assessment-engine-first-release.md) | Assessment engine: first release | Proposed | 2026-12-13 |
+| [0012](0012-assessment-engine-first-release.md) | Assessment engine: first release | Accepted | 2026-12-14 |
 
 ## Template
 

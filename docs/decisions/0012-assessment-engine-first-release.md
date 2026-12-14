@@ -1,8 +1,8 @@
 # 0012. Assessment engine: first release
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-13
-- **Decided by:** Engineering proposal (milestone M4). The founder chose items 3, 7, 8 and 9 on 2026-12-13, and SeaweedFS for local storage (item 7) the same day; the rest waits for approval.
+- **Decided by:** Engineering proposal (milestone M4). The founder chose items 3, 7, 8 and 9 on 2026-12-13, and SeaweedFS for local storage (item 7) the same day; the founder approved the whole decision on 2026-12-14.
 
 ## Context
 
