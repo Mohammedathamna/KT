@@ -676,7 +676,8 @@
     "nav": {
       "label": "Admin",
       "leads": "Leads",
-      "assessments": "Assessments"
+      "assessments": "Assessments",
+      "reports": "Reports"
     },
     "signedInAs": "Signed in as {name}",
     "switchLanguage": "العربية",
@@ -857,7 +858,91 @@
       "checked": "Checked",
       "unavailable": "Unavailable",
       "notes": "Notes",
-      "signalsTitle": "Engine signals"
+      "signalsTitle": "Engine signals",
+      "reportLink": "Report",
+      "openReport": "Open the report"
+    },
+    "reportStatuses": {
+      "GENERATING": "Writing",
+      "DRAFT": "Draft (to review)",
+      "APPROVED": "Sending",
+      "SENT": "Sent",
+      "FAILED": "Failed"
+    },
+    "reports": {
+      "title": "Reports",
+      "count": "{count, plural, =0 {No reports} one {# report} other {# reports}}",
+      "empty": "No reports match.",
+      "filters": {
+        "label": "Filter reports",
+        "status": "Status",
+        "allStatuses": "All statuses",
+        "apply": "Apply"
+      },
+      "columns": {
+        "created": "Created",
+        "website": "Website",
+        "language": "Language",
+        "status": "Status",
+        "writer": "Written by"
+      }
+    },
+    "report": {
+      "back": "All reports",
+      "assessment": "Open the assessment",
+      "lead": "Open the lead",
+      "previewTitle": "Report as the visitor will see it",
+      "editTitle": "Edit the texts",
+      "actionsTitle": "Review",
+      "writer": "Written by",
+      "template": "Built-in template (no AI)",
+      "prompt": "Prompt version",
+      "usage": "Tokens: {input} in, {output} out, {attempts} attempt(s)",
+      "failure": "Why it failed",
+      "edited": "Edited by {name} on {date}",
+      "approved": "Approved by {name} on {date}",
+      "sentAt": "Sent on {date}",
+      "links": "Links",
+      "linkRow": "Created {created}, expires {expires}, {views, plural, =0 {not opened yet} one {opened once} other {opened # times}}",
+      "revoked": "revoked",
+      "noContent": "There is no report text yet.",
+      "readOnly": "Only team members who may review reports can change it.",
+      "approveAndSend": "Approve and send to the visitor",
+      "sendAgain": "Send again with a new link",
+      "regenerate": "Write it again",
+      "revoke": "Revoke the link",
+      "saveEdits": "Save edits",
+      "categories": {
+        "PERFORMANCE": "Performance",
+        "SEO": "SEO",
+        "ACCESSIBILITY": "Accessibility",
+        "MOBILE": "Mobile experience",
+        "TECHNICAL_QUALITY": "Technical quality"
+      },
+      "fields": {
+        "executiveSummary": "Summary",
+        "summary": "Summary",
+        "issueTitle": "Point {number}: title",
+        "explanation": "Explanation",
+        "impact": "Why it matters",
+        "security": "Security observations",
+        "actions": "Plan",
+        "actionTitle": "Step {number}: title",
+        "description": "Description",
+        "suggestions": "Suggestions",
+        "suggestionTitle": "Suggestion {number}: title"
+      },
+      "result": {
+        "saved": "Saved.",
+        "queued": "The report will be written again in a moment. Reload the page to see it.",
+        "sending": "Approved. The email is on its way; reload the page in a moment.",
+        "revoked": "The link no longer works.",
+        "forbidden": "You do not have permission to review reports.",
+        "invalid": "Please check the texts and try again.",
+        "not-draft": "This report is no longer a draft. Reload the page.",
+        "error": "Could not start sending. Please try again.",
+        "blocked": "{count, plural, one {One statement is not allowed in a report} other {# statements are not allowed in a report}} (for example claims that the website is secure, or guarantees). Please rephrase."
+      }
     }
   },
   "assessmentPage": {
@@ -1006,6 +1091,69 @@
     "reportComing": {
       "title": "Your full report is on its way",
       "body": "Our team reviews the results and sends your full report, with the issues found and what to do about them, by email."
+    }
+  },
+  "report": {
+    "metaTitle": "Website assessment report",
+    "eyebrow": "Website assessment report",
+    "title": "Report for",
+    "measuredAt": "Measured on {date}.",
+    "validUntil": "This link is personal and works until {date}.",
+    "print": "Download PDF",
+    "printHint": "Opens your browser's print window: choose \"Save as PDF\".",
+    "scoresTitle": "Scores",
+    "overall": "Overall score",
+    "outOf": "out of 100",
+    "partial": "partial: some categories could not be measured",
+    "notMeasured": "Not measured",
+    "notACertificate": "The overall score is a weighted summary of an automated assessment of the homepage at one point in time. It is not a certificate or a guarantee.",
+    "summaryTitle": "Summary",
+    "actionsTitle": "What to do first",
+    "timings": {
+      "now": "Now",
+      "next": "Next",
+      "later": "Later"
+    },
+    "impact": "Why it matters",
+    "priorities": {
+      "high": "High priority",
+      "medium": "Medium priority",
+      "low": "Low priority"
+    },
+    "evidence": "{count, plural, one {Based on this finding} other {Based on these findings}}",
+    "severities": {
+      "CRITICAL": "Critical",
+      "HIGH": "High",
+      "MEDIUM": "Medium",
+      "LOW": "Low",
+      "INFO": "Information"
+    },
+    "categories": {
+      "PERFORMANCE": "Performance",
+      "SEO": "SEO",
+      "ACCESSIBILITY": "Accessibility",
+      "MOBILE": "Mobile experience",
+      "TECHNICAL_QUALITY": "Technical quality"
+    },
+    "securityTitle": "Security observations",
+    "securityNote": "These come from a passive check of the homepage's security settings, not from a security test. They are not part of the score.",
+    "suggestionsTitle": "Suggestions",
+    "suggestionsNote": "Ideas worth considering. Unlike the points above, the assessment does not prove them.",
+    "limitationsTitle": "What this assessment checked",
+    "checked": "Checked: {list}.",
+    "unavailable": "Could not be checked this time: {list}.",
+    "checks": {
+      "pagespeed": "Google PageSpeed Insights",
+      "html": "page content",
+      "links": "links",
+      "technology": "technology used",
+      "security_headers": "security settings"
+    },
+    "limitationsAlways": "Only the homepage was assessed. Pages behind a login, forms and security weaknesses were not tested.",
+    "aiNote": "This report was drafted with AI from the measured findings and reviewed by the Keep Track team.",
+    "unavailablePage": {
+      "title": "This report link does not work",
+      "body": "The link may have expired or been replaced by a newer one. Reply to the email you received, or contact us, and we will send you a new link."
     }
   }
 }

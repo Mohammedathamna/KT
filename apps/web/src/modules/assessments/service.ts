@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { getServerEnv } from "@/lib/env";
 import { logger } from "@/lib/logger";
+import { enqueueReportGeneration } from "@/lib/report-jobs";
 import { consumeRateLimit, rateLimits } from "@/lib/rate-limit";
 import type { RequestContext } from "@/lib/request-context";
 import { verifyTurnstile } from "@/lib/turnstile";
@@ -114,7 +115,10 @@ export async function submitAssessmentForm(
     });
     log.info({ leadId: lead.id, assessmentId: assessment.id, reused: Boolean(reuse) }, "assessment requested");
 
-    if (!reuse) {
+    if (reuse) {
+      // A copied result gets its own report: the report belongs to this lead's assessment.
+      await enqueueReportGeneration(assessment.id);
+    } else {
       await submit({ id: assessment.id, locale: input.reportLocale, use: "PUBLIC", website: { normalizedUrl: normalized.url } });
     }
     await enqueueNewLeadNotification({ leadId: lead.id, source: lead.source, businessType: lead.businessType, locale: lead.locale });
@@ -201,6 +205,7 @@ export async function receiveAssessmentResult(input: {
   }
 
   const outcome = await storeResult(parsed.data);
+  if (outcome === "stored" && parsed.data.status === "SCORED") await enqueueReportGeneration(input.assessmentId);
   if (outcome === "not-found") return { status: 404, body: { ok: false } };
   log.info({ assessmentId: input.assessmentId, outcome, status: parsed.data.status }, "assessment result received");
   return { status: 200, body: { ok: true, result: outcome } };
@@ -236,7 +241,9 @@ export async function sweepAssessments(now = new Date()): Promise<{ submitted: n
     counts.polled += 1;
     const parsed = status?.result ? assessmentResultSchema.safeParse(status.result) : null;
     if (parsed?.success) {
-      await storeResult(parsed.data);
+      if ((await storeResult(parsed.data)) === "stored" && parsed.data.status === "SCORED") {
+        await enqueueReportGeneration(assessment.id);
+      }
     } else if (expired(assessment.queuedAt)) {
       if (await markFailed(assessment.id, "TIMEOUT")) counts.timedOut += 1;
     } else if (status?.status === "FAILED") {

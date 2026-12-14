@@ -531,7 +531,7 @@ See [ARCHITECTURE.md](ARCHITECTURE.md) for the full system design.
 
 ## AI
 
-- OpenAI API.
+- Anthropic Claude API (decision 0013).
 - Structured outputs.
 - Evidence-based prompts.
 - Arabic and English report generation.

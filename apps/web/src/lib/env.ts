@@ -68,6 +68,14 @@ export const serverEnvSchema = z.object({
   /** Team address that receives new-lead notifications. */
   LEAD_NOTIFICATION_TO: optionalEmail,
 
+  /**
+   * Claude API key for AI reports (decision 0013), used by the worker only. Without it, locally and
+   * in CI, reports are written by the built-in template writer. Required outside local.
+   */
+  ANTHROPIC_API_KEY: optionalString,
+  /** Claude model for reports. */
+  AI_MODEL: z.string().trim().min(3).default("claude-opus-5-5"),
+
   /** Cloudflare Turnstile on public forms. Optional locally, required in production. */
   TURNSTILE_SITE_KEY: optionalString,
   TURNSTILE_SECRET_KEY: optionalString,
@@ -98,6 +106,9 @@ export function parseServerEnv(source: Record<string, string | undefined>): Serv
     throw new EnvValidationError([
       "ASSESSMENT_CALLBACK_SECRET: must differ from ASSESSMENT_SERVICE_TOKEN (one secret per direction)",
     ]);
+  }
+  if (env.APP_ENV !== "local" && !env.ANTHROPIC_API_KEY) {
+    throw new EnvValidationError(["ANTHROPIC_API_KEY: required outside local (AI reports, decision 0013)"]);
   }
   if (env.APP_ENV === "production") {
     const missing = (["SMTP_URL", "LEAD_NOTIFICATION_TO", "TURNSTILE_SITE_KEY", "TURNSTILE_SECRET_KEY"] as const).filter(

@@ -187,8 +187,13 @@ Created in M4 (decision 0012, migration `20261214120000_websites_and_assessments
 | generatedAt | datetime | |
 | editedById / editedAt | nullable | staff edits before sending |
 | originalContent | json nullable | AI version before edits (to measure corrections) |
+| usage | json | input and output tokens and attempts (cost tracking) |
+| failureReason | string nullable | the check that failed; never model output or personal data |
+| approvedById / approvedAt / sentAt | nullable | review and sending |
 
-**ReportShareLink** — `reportId`, `tokenHash` (only the SHA-256 of the token is stored), `expiresAt`, `revokedAt`, `viewCount`.
+Created in M5 (decision 0013, migration `20261214150000_ai_reports`). One report per assessment (unique `assessmentId`), in the assessment's language; regenerating replaces the content. `model` is the Claude model that answered, or `template` for the built-in writer.
+
+**ReportShareLink** — `reportId`, `tokenHash` (only the SHA-256 of the token is stored), `expiresAt`, `revokedAt`, `viewCount`, `lastViewedAt`. Sending a report again revokes the previous link and creates a new one.
 
 ## 4.5 Sales and Projects
 

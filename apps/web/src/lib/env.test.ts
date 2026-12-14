@@ -29,7 +29,7 @@ describe("parseServerEnv", () => {
   });
 
   it("requires an https SITE_URL outside local", () => {
-    const staging = { ...valid, APP_ENV: "staging", ASSESSMENT_CALLBACK_SECRET: "d".repeat(32) };
+    const staging = { ...valid, APP_ENV: "staging", ASSESSMENT_CALLBACK_SECRET: "d".repeat(32), ANTHROPIC_API_KEY: "test-key" };
     expect(() => parseServerEnv(staging)).toThrow(/SITE_URL/);
     expect(parseServerEnv({ ...staging, SITE_URL: "https://staging.keeptrack.example" }).SITE_URL).toBe(
       "https://staging.keeptrack.example",
@@ -77,6 +77,7 @@ describe("parseServerEnv", () => {
       APP_ENV: "production",
       SITE_URL: "https://keeptrack.example",
       ASSESSMENT_CALLBACK_SECRET: "d".repeat(32),
+      ANTHROPIC_API_KEY: "test-key",
     };
     expect(() => parseServerEnv(production)).toThrow(/SMTP_URL: required in production/);
     const complete = {
@@ -87,6 +88,13 @@ describe("parseServerEnv", () => {
       TURNSTILE_SECRET_KEY: "secret",
     };
     expect(parseServerEnv(complete).LEAD_NOTIFICATION_TO).toBe("team@keeptrack.example");
+  });
+
+  it("requires the Claude API key outside local and defaults the report model", () => {
+    expect(parseServerEnv(valid).AI_MODEL).toBe("claude-opus-5-5");
+    expect(parseServerEnv(valid).ANTHROPIC_API_KEY).toBeUndefined();
+    const staging = { ...valid, APP_ENV: "staging", SITE_URL: "https://staging.keeptrack.example", ASSESSMENT_CALLBACK_SECRET: "d".repeat(32) };
+    expect(() => parseServerEnv(staging)).toThrow(/ANTHROPIC_API_KEY: required outside local/);
   });
 
   it("rejects half a Turnstile configuration and a short sign-in secret", () => {

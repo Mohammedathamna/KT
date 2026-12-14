@@ -6,12 +6,13 @@ import { jobNames, queueNames } from "@/lib/queues";
 import { createRedisConnection } from "@/lib/redis";
 import { sentryPrivacyOptions } from "@/lib/sentry";
 import { sweepAssessments } from "@/modules/assessments/jobs";
+import { processReportJob } from "@/modules/reports/jobs";
 import { processNotificationJob } from "@/modules/notifications";
 
 /**
  * Web app background worker (BullMQ): a heartbeat job every minute (M0), emails to the
- * team (M3, decision 0011) and the assessment sweep every minute (M4, decision 0012).
- * AI reports follow in M5.
+ * team (M3, decision 0011), the assessment sweep every minute (M4, decision 0012) and AI
+ * reports: writing and sending them (M5, decision 0013).
  */
 
 const log = logger.child({ component: "worker" });
@@ -54,19 +55,26 @@ async function main(): Promise<void> {
     concurrency: 2,
   });
 
-  for (const each of [worker, notificationWorker]) {
+  // Report writing calls the AI service: two at a time keeps cost and rate limits predictable.
+  const reportWorker = new Worker(queueNames.reports, processReportJob, { connection, concurrency: 2 });
+
+  for (const each of [worker, notificationWorker, reportWorker]) {
     each.on("failed", (job, error) => {
       log.error({ jobId: job?.id, jobName: job?.name, err: error }, "job failed");
       Sentry.captureException(error);
     });
   }
 
-  log.info({ queues: [queueNames.system, queueNames.notifications] }, "worker started");
+  log.info(
+    { queues: [queueNames.system, queueNames.notifications, queueNames.reports], reportWriter: env.ANTHROPIC_API_KEY ? env.AI_MODEL : "template" },
+    "worker started",
+  );
 
   const shutdown = async (signal: string): Promise<void> => {
     log.info({ signal }, "worker shutting down");
     await worker.close();
     await notificationWorker.close();
+    await reportWorker.close();
     await systemQueue.close();
     await connection.quit();
     process.exit(0);

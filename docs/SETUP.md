@@ -52,6 +52,8 @@ Then edit the three files:
 - Local object storage (SeaweedFS, decision 0012): put two more random values in `S3_ACCESS_KEY` and `S3_SECRET_KEY` (root and assessment service, the same values in both).
 - PageSpeed Insights: create an API key in Google Cloud Console (enable "PageSpeed Insights API", restrict the key to that API) and put it in `PAGESPEED_API_KEY` in `apps/assessment-service/.env` (and in the root `.env` for Option A). Without a key, Google's small keyless quota usually answers "too many requests": Performance, SEO, Accessibility and Mobile are then shown as not measured.
 
+- AI reports (decision 0013): create an API key in the Claude Console (platform.claude.com, "API keys") and put it in `ANTHROPIC_API_KEY` in `apps/web/.env` (and the root `.env` for Option A). Without a key, the web worker writes reports with a built-in template, without AI, so every step can be tried locally. Reports wait in http://localhost:3000/admin/reports for review; the email with the link arrives in Mailpit.
+
 ## Hosting country database (optional)
 
 The assessment service records the country of a website's server with the free DB-IP Lite database (CC BY 4.0: "IP Geolocation by DB-IP", https://db-ip.com). It is not in Git. Download the current month's file once a month:
@@ -106,7 +108,7 @@ Then, each in its own terminal:
 
 ```powershell
 pnpm dev                                             # web app        → http://localhost:3000
-pnpm --filter @keep-track/web dev:worker             # web worker (emails, assessment sweep; reads apps/web/.env)
+pnpm --filter @keep-track/web dev:worker             # web worker (emails, assessment sweep, reports; reads apps/web/.env)
 cd apps/assessment-service; uv run --env-file .env uvicorn app.main:get_app --factory --reload --port 8000
 cd apps/assessment-service; $env:PYTHONIOENCODING = "utf-8"; uv run --env-file .env arq app.worker.WorkerSettings
 ```

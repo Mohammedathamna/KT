@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { newLeadEmail } from "./templates";
+import { newLeadEmail, reportReadyEmail } from "./templates";
 
 describe("newLeadEmail", () => {
   const input = {
@@ -22,5 +22,27 @@ describe("newLeadEmail", () => {
     const email = newLeadEmail({ ...input, source: "CONTACT_FORM", businessType: "OTHER", locale: "en" });
     expect(email.subject).toBe("New lead: Contact form message");
     expect(email.text).not.toMatch(/@/);
+  });
+});
+
+describe("reportReadyEmail", () => {
+  const input = {
+    name: "Sara\r\nBcc: x@example.com",
+    host: "shop.example.com",
+    reportUrl: "https://keeptrack.example/ar/reports/abc",
+    expiresAt: new Date("2027-01-13T10:00:00Z"),
+  };
+
+  it("is written in the report's language with the link and its expiry", () => {
+    const arabic = reportReadyEmail({ ...input, locale: "ar" });
+    expect(arabic.subject).toBe("تقرير فحص موقع shop.example.com جاهز");
+    expect(arabic.text).toContain("https://keeptrack.example/ar/reports/abc");
+    const english = reportReadyEmail({ ...input, locale: "en" });
+    expect(english.subject).toBe("Your assessment report for shop.example.com is ready");
+    expect(english.text).toContain("works until January 13, 2027");
+  });
+
+  it("keeps the name on one line", () => {
+    expect(reportReadyEmail({ ...input, locale: "en" }).text.split("\n")[0]).toBe("Hello Sara Bcc: x@example.com,");
   });
 });

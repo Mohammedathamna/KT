@@ -1,0 +1,60 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { currentRequestContext, requireAdminAction } from "@/modules/identity";
+import { approveAndSendReport, editReport, regenerateReport, revokeReportLinks } from "./admin";
+
+/** Server actions of the reports module (team review, decision 0013): thin wrappers around admin.ts. */
+
+export type ReportActionState =
+  | { status: "idle" }
+  | { status: "saved" | "queued" | "sending" | "revoked" | "forbidden" | "invalid" | "not-draft" | "error" }
+  | { status: "blocked"; count: number };
+
+async function run(formData: FormData, action: (reportId: string, values: Record<string, FormDataEntryValue>) => Promise<ReportActionState>): Promise<ReportActionState> {
+  const reportId = formData.get("reportId");
+  if (typeof reportId !== "string") return { status: "invalid" };
+  let result: ReportActionState;
+  try {
+    result = await action(reportId, Object.fromEntries(formData.entries()));
+  } catch {
+    return { status: "forbidden" };
+  }
+  revalidatePath(`/admin/reports/${reportId}`);
+  revalidatePath("/admin/reports");
+  return result;
+}
+
+export async function editReportAction(_previous: ReportActionState, formData: FormData): Promise<ReportActionState> {
+  return run(formData, async (reportId, values) => {
+    const actor = await requireAdminAction("reports.review");
+    return editReport(actor, reportId, values, await currentRequestContext());
+  });
+}
+
+export async function regenerateReportAction(_previous: ReportActionState, formData: FormData): Promise<ReportActionState> {
+  return run(formData, async (reportId) => {
+    const actor = await requireAdminAction("reports.review");
+    return (await regenerateReport(actor, reportId)) ? { status: "queued" } : { status: "not-draft" };
+  });
+}
+
+export async function approveAndSendReportAction(_previous: ReportActionState, formData: FormData): Promise<ReportActionState> {
+  return run(formData, async (reportId) => {
+    const actor = await requireAdminAction("reports.review");
+    try {
+      return (await approveAndSendReport(actor, reportId, await currentRequestContext())) ? { status: "sending" } : { status: "not-draft" };
+    } catch (error) {
+      if (error instanceof Error && error.message.startsWith("Missing permission")) throw error;
+      return { status: "error" };
+    }
+  });
+}
+
+export async function revokeReportLinksAction(_previous: ReportActionState, formData: FormData): Promise<ReportActionState> {
+  return run(formData, async (reportId) => {
+    const actor = await requireAdminAction("reports.review");
+    await revokeReportLinks(actor, reportId, await currentRequestContext());
+    return { status: "revoked" };
+  });
+}

@@ -2,7 +2,7 @@
  * Platform permissions (docs/DATABASE.md 4.1, StaffPermission). SUPER_ADMIN has all of them;
  * STAFF has only those granted. Every admin page and action checks one on the server.
  */
-export const permissions = ["crm.read", "crm.write", "assessments.read"] as const;
+export const permissions = ["crm.read", "crm.write", "assessments.read", "reports.read", "reports.review"] as const;
 export type Permission = (typeof permissions)[number];
 
 export type PlatformRole = "SUPER_ADMIN" | "STAFF";

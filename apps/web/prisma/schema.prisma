@@ -1,7 +1,8 @@
 // Keep Track application schema.
 // Prisma is the only owner of this schema (decision 0003). See docs/DATABASE.md.
 // M0: identity and audit tables. M2: content tables. M3: sign-in (Better Auth, decision 0011)
-// and CRM tables. M4: websites and assessments (decision 0012). Other modules add theirs later.
+// and CRM tables. M4: websites and assessments (decision 0012). M5: AI reports (decision 0013).
+// Other modules add theirs later.
 
 generator client {
   provider     = "prisma-client"
@@ -52,15 +53,17 @@ model User {
   createdAt        DateTime      @default(now())
   updatedAt        DateTime      @updatedAt
 
-  permissions   StaffPermission[]
-  memberships   OrganizationMember[]
-  sessions      Session[]
-  accounts      Account[]
-  twoFactors    TwoFactor[]
-  auditLogs     AuditLog[]
-  assignedLeads Lead[]               @relation("LeadAssignee")
-  activities    Activity[]
-  assessments   Assessment[]         @relation("AssessmentRequester")
+  permissions     StaffPermission[]
+  memberships     OrganizationMember[]
+  sessions        Session[]
+  accounts        Account[]
+  twoFactors      TwoFactor[]
+  auditLogs       AuditLog[]
+  assignedLeads   Lead[]               @relation("LeadAssignee")
+  activities      Activity[]
+  assessments     Assessment[]         @relation("AssessmentRequester")
+  editedReports   AIReport[]           @relation("ReportEditor")
+  approvedReports AIReport[]           @relation("ReportApprover")
 
   @@index([platformRole])
 }
@@ -531,6 +534,7 @@ model Assessment {
   categories   AssessmentCategoryScore[]
   findings     AssessmentFinding[]
   artifacts    AssessmentArtifact[]
+  report       AIReport?
 
   @@index([status, queuedAt])
   @@index([leadId])
@@ -588,4 +592,66 @@ model AssessmentArtifact {
   assessment Assessment @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
 
   @@unique([assessmentId, kind])
+}
+
+// ---------------------------------------------------------------------------
+// AI reports (docs/DATABASE.md 4.4, decision 0013)
+// ---------------------------------------------------------------------------
+
+enum ReportStatus {
+  GENERATING
+  DRAFT
+  APPROVED
+  SENT
+  FAILED
+}
+
+/// One report per assessment, written in the assessment's language. Regenerating replaces the content.
+model AIReport {
+  id              String       @id @default(uuid(7)) @db.Uuid
+  assessmentId    String       @unique @db.Uuid
+  locale          Locale
+  status          ReportStatus @default(GENERATING)
+  /// Validated structured output (schema report-2026.1), edited by the team before sending.
+  content         Json?
+  /// The AI version before the first edit (correction-rate KPI). Null while unedited.
+  originalContent Json?
+  /// Claude model ID, or "template" for the built-in writer without AI.
+  model           String?
+  promptVersion   String?
+  /// Input and output tokens of the model calls (cost tracking).
+  usage           Json         @default("{}")
+  /// Why generation failed: a check name, never model output or personal data.
+  failureReason   String?
+  generatedAt     DateTime?
+  editedById      String?      @db.Uuid
+  editedAt        DateTime?
+  approvedById    String?      @db.Uuid
+  approvedAt      DateTime?
+  sentAt          DateTime?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @updatedAt
+
+  assessment Assessment        @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  editedBy   User?             @relation("ReportEditor", fields: [editedById], references: [id], onDelete: SetNull)
+  approvedBy User?             @relation("ReportApprover", fields: [approvedById], references: [id], onDelete: SetNull)
+  shareLinks ReportShareLink[]
+
+  @@index([status, createdAt])
+}
+
+/// The visitor's link to a report. Only the SHA-256 of the 32-byte token is stored.
+model ReportShareLink {
+  id           String    @id @default(uuid(7)) @db.Uuid
+  reportId     String    @db.Uuid
+  tokenHash    String    @unique @db.Char(64)
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  viewCount    Int       @default(0)
+  lastViewedAt DateTime?
+  createdAt    DateTime  @default(now())
+
+  report AIReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+
+  @@index([reportId])
 }

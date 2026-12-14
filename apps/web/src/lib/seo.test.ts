@@ -65,8 +65,8 @@ describe("pageMetadata", () => {
 
 describe("isIndexable", () => {
   it("indexes production only", async () => {
-    expect((await loadSeo({ APP_ENV: "production", ASSESSMENT_CALLBACK_SECRET: "c".repeat(32) })).isIndexable()).toBe(true);
-    expect((await loadSeo({ APP_ENV: "staging", ASSESSMENT_CALLBACK_SECRET: "c".repeat(32) })).isIndexable()).toBe(false);
+    expect((await loadSeo({ APP_ENV: "production", ASSESSMENT_CALLBACK_SECRET: "c".repeat(32), ANTHROPIC_API_KEY: "test-key" })).isIndexable()).toBe(true);
+    expect((await loadSeo({ APP_ENV: "staging", ASSESSMENT_CALLBACK_SECRET: "c".repeat(32), ANTHROPIC_API_KEY: "test-key" })).isIndexable()).toBe(false);
     expect((await loadSeo()).isIndexable()).toBe(false);
   });
 });

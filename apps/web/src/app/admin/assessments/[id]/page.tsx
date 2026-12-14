@@ -131,6 +131,14 @@ export default async function AssessmentPage({ params }: PageProps) {
                   "—"
                 )}
               </Detail>
+              {assessment.report ? (
+                <Detail label={t("assessment.reportLink")}>
+                  <Link href={`/admin/reports/${assessment.report.id}`} className="text-blue underline underline-offset-4">
+                    {t("assessment.openReport")}
+                  </Link>{" "}
+                  ({t(`reportStatuses.${assessment.report.status}`)})
+                </Detail>
+              ) : null}
               <Detail label={t("assessment.inputUrl")}>
                 <span dir="ltr">{assessment.website.inputUrl}</span>
               </Detail>

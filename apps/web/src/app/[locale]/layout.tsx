@@ -43,11 +43,16 @@ export default async function LocaleLayout({ children, params }: LocaleLayoutPro
   return (
     <AppDocument locale={locale} className="bg-white">
       <SkipLink label={t("skipToContent")} />
-      <Header />
+      {/* The site header and footer are left out of printed pages (report PDF, decision 0013). */}
+      <div className="print:hidden">
+        <Header />
+      </div>
       <main id="main" tabIndex={-1} className="flex-1">
         {children}
       </main>
-      <Footer />
+      <div className="print:hidden">
+        <Footer />
+      </div>
     </AppDocument>
   );
 }

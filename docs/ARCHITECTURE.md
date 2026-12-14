@@ -241,6 +241,11 @@ Lead (Qualified) → Proposal (Sent → Accepted) → Organization created for t
 - The model name and prompt version are stored with every report.
 - Staff can edit a report before it is sent; changes are recorded (feeds the "AI report correction rate" KPI).
 
+Implementation (M5, decision 0013):
+- When a scored result is stored, the assessments module queues a job on the BullMQ queue `reports` (`src/lib/report-jobs.ts`, so it does not import the reports module). The web worker writes the report with Claude (`AI_MODEL`, default `claude-opus-5-5`, structured output, server-side refusal fallback) or, without `ANTHROPIC_API_KEY`, with the built-in template writer.
+- Findings reach the model under short references (F1, F2...) that the web app maps back to finding IDs; evidence is reduced to numbers, booleans and short strings. A report failing the checks (schema, references, sizes, blocked phrases) is retried once with the problems named, then marked FAILED.
+- Every report waits as a DRAFT for the team (`/admin/reports`). Approve-and-send creates a new share link, emails it to the lead's primary contact in the report's language, and completes the assessment. The visitor reads it at `/[locale]/reports/[token]`; printing the page gives the PDF.
+
 # 8. Identity and Access
 
 Two independent levels:
@@ -307,7 +312,7 @@ Two independent levels:
 | Web app jobs | BullMQ on Redis |
 | Assessment service | Python 3.12, FastAPI, Pydantic v2, httpx, selectolax |
 | Assessment jobs | Arq on Redis (separate Redis database from BullMQ) |
-| AI | OpenAI API with structured outputs |
+| AI | Anthropic Claude API (official TypeScript SDK) with structured outputs (decision 0013) |
 | Email | Transactional email provider (to be chosen: Resend or Postmark) |
 | Files | S3-compatible object storage |
 | Monitoring | Sentry (both apps), structured JSON logs |

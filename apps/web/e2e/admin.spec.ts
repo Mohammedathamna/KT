@@ -52,6 +52,15 @@ test("signed-out visitors are sent to the sign-in page, which is not indexed", a
   await expectNoSeriousAxeIssues(page);
 });
 
+test("an unknown report link explains that it does not work and is not indexed", async ({ browser }) => {
+  const page = await newPage(browser);
+  const response = await page.goto(`/ar/reports/${"A".repeat(43)}`);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("رابط التقرير هذا لا يعمل");
+  await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
+  expect(response?.status()).toBe(200);
+  await expectNoSeriousAxeIssues(page);
+});
+
 test("a user without a platform role cannot open the admin", async ({ browser }) => {
   const page = await newPage(browser);
   await signIn(page, e2eUsers.customer);
@@ -145,6 +154,11 @@ test("a contact form submission appears in the admin and status changes are reco
   await expect(assessmentVisitor.getByRole("heading", { name: /Overall score for/ })).toBeVisible();
   await expect(assessmentVisitor.getByText("Your full report is on its way")).toBeVisible();
   await expectNoSeriousAxeIssues(assessmentVisitor);
+
+  // 4c. Reports are listed for review (CI runs no worker, so this one may not be written yet).
+  await admin.goto("/admin/reports");
+  await expect(admin.getByRole("heading", { level: 1, name: "Reports" })).toBeVisible();
+  await expectNoSeriousAxeIssues(admin);
 
   await admin.goto("/admin/leads");
   await admin.getByLabel("Search").fill(assessmentVisitorName);

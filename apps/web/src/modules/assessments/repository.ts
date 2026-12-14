@@ -367,6 +367,7 @@ export function findAssessmentDetail(assessmentId: string) {
         orderBy: [{ category: "asc" }, { severity: "asc" }, { code: "asc" }],
       },
       artifacts: { select: { kind: true, sizeBytes: true, expiresAt: true } },
+      report: { select: { id: true, status: true } },
     },
   });
 }

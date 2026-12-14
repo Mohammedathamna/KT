@@ -7,6 +7,8 @@ export const queueNames = {
   system: "system",
   /** Emails to the team and customers (notifications module, decision 0011). */
   notifications: "notifications",
+  /** AI report generation and sending (reports module, decision 0013). */
+  reports: "reports",
 } as const;
 
 export type QueueName = (typeof queueNames)[keyof typeof queueNames];

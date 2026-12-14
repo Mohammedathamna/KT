@@ -123,6 +123,7 @@ Anything beyond this list requires written authorization from the website owner,
 - The report never contains statements such as "your website is secure". A check on the output blocks these phrases in both languages.
 - No customer personal data (names, emails) is sent to the AI provider.
 - The provider's data retention settings must be configured to the lowest available level.
+- Provider: Anthropic Claude (decision 0013). `ANTHROPIC_API_KEY` exists only in the web app's server environment (used by the worker); the visitor's objective and contact details are never sent. Every report is reviewed by the team before the visitor receives it.
 
 # 8. Service-to-Service Security
 
