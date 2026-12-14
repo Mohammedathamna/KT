@@ -57,7 +57,7 @@ export default async function ProposalPage({ params }: PageProps) {
           <h1 className="text-3xl font-bold">{proposal.title}</h1>
           <p className="font-medium">{t(`proposalStatuses.${proposal.status}`)}</p>
         </div>
-        <p className="flex flex-wrap gap-x-4 text-sm text-slate">
+        <p className="flex flex-wrap gap-x-4 text-sm text-navy">
           {proposal.createdBy ? <span>{t("proposal.createdBy", { name: proposal.createdBy.name })}</span> : null}
           {proposal.sentAt ? <span>{t("proposal.sentOn", { date: day(proposal.sentAt) })}</span> : null}
           {proposal.decidedAt ? <span>{t("proposal.decidedOn", { date: day(proposal.decidedAt) })}</span> : null}

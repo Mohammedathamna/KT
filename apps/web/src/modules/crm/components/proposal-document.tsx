@@ -78,7 +78,7 @@ export async function ProposalDocument({ proposal }: { proposal: ProposalDocumen
       </section>
 
       <section className="flex flex-col gap-1 rounded-lg bg-gray-light p-4 print:border print:border-gray-light" aria-labelledby="proposal-total">
-        <h3 id="proposal-total" className="text-sm font-semibold text-slate">
+        <h3 id="proposal-total" className="text-sm font-semibold text-navy">
           {t("total")}
         </h3>
         <p className="text-2xl font-bold tabular-nums">
