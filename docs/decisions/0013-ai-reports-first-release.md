@@ -1,8 +1,8 @@
 # 0013. AI reports: first release
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-14
-- **Decided by:** Engineering proposal (milestone M5). The founder chose items 1, 5 and 7 on 2026-12-14; the rest waits for approval.
+- **Decided by:** Engineering proposal (milestone M5). The founder chose items 1, 5 and 7 and approved the whole decision on 2026-12-14.
 
 ## Context
 

@@ -1,8 +1,8 @@
 # 0014. Content management in the admin
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-14
-- **Decided by:** Engineering proposal (milestone M5), waiting for approval.
+- **Decided by:** Engineering proposal (milestone M5), approved by the founder on 2026-12-14.
 
 ## Context
 

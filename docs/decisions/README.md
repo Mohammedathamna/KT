@@ -28,8 +28,8 @@ Write a record for decisions about architecture, data ownership, security, langu
 | [0010](0010-public-website-content-seo-and-csp.md) | Public website: content sources, SEO and Content-Security-Policy | Accepted | 2026-12-12 |
 | [0011](0011-sign-in-lead-capture-and-notifications.md) | Sign-in, lead capture and notifications | Accepted | 2026-12-13 |
 | [0012](0012-assessment-engine-first-release.md) | Assessment engine: first release | Accepted | 2026-12-14 |
-| [0013](0013-ai-reports-first-release.md) | AI reports: first release | Proposed | 2026-12-14 |
-| [0014](0014-content-management-in-the-admin.md) | Content management in the admin | Proposed | 2026-12-14 |
+| [0013](0013-ai-reports-first-release.md) | AI reports: first release | Accepted | 2026-12-14 |
+| [0014](0014-content-management-in-the-admin.md) | Content management in the admin | Accepted | 2026-12-14 |
 
 ## Template
 
