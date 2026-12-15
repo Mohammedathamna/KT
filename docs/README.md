@@ -86,4 +86,4 @@ A decision record marked **Accepted** overrides older text in any document until
 | ASSESSMENT_ENGINE_EVOLUTION.md | 1.0 | Draft for founder approval |
 | GLOSSARY.md | 1.0 | Draft |
 | SETUP.md | 1.0 | Current |
-| OPERATIONS.md | 1.0 | Draft (decision 0016) |
+| OPERATIONS.md | 1.0 | Current (decision 0016) |

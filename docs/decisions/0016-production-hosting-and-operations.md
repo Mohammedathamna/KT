@@ -1,8 +1,8 @@
 # 0016. Production hosting and operations (first release)
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-14
-- **Decided by:** Engineering proposal (milestone M7). The founder chose one VPS with Docker and Postmark on 2026-12-14. The domain is not registered yet.
+- **Decided by:** Engineering proposal (milestone M7). The founder chose one VPS with Docker and Postmark on 2026-12-14 and approved the decision on 2026-12-15. The domain is not registered yet.
 
 ## Context
 
