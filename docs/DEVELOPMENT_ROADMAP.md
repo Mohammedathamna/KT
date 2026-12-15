@@ -128,4 +128,4 @@ Still open (M0 and M1 can start without them):
 1. Real contact details and social accounts to show (or none yet).
 2. Content for the four service pages and the About page, in both languages.
 3. The three concept projects for Our Work.
-4. Hosting provider (needed before M7 at the latest).
+4. ~~Hosting provider~~ Decided: one VPS with Docker and Postmark for email (decision 0016).

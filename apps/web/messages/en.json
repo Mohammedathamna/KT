@@ -47,7 +47,8 @@
     "legalHeading": "Legal",
     "privacy": "Privacy Policy",
     "terms": "Terms of Service",
-    "copyright": "© {year} Keep Track. All rights reserved."
+    "copyright": "© {year} Keep Track. All rights reserved.",
+    "scanner": "About our scanner"
   },
   "notFound": {
     "title": "Page not found",
@@ -565,6 +566,39 @@
         "changes": {
           "title": "Changes",
           "body": "We may update these terms. The date at the top shows the latest version."
+        }
+      }
+    },
+    "scanner": {
+      "meta": {
+        "title": "About our website scanner",
+        "description": "What the Keep Track assessment scanner does on a website, its limits, and how to ask us not to assess your website."
+      },
+      "title": "About our website scanner",
+      "sections": {
+        "what": {
+          "title": "What it is",
+          "body": "Keep Track assesses websites when someone asks for an assessment on this website. The scanner loads public pages of that website and checks what any visitor's browser could see."
+        },
+        "does": {
+          "title": "What it does",
+          "body": "It loads public pages and reads their HTML and response headers, checks a limited number of links on the same website, reads the security settings and certificate of the homepage, and asks Google PageSpeed Insights to measure speed. Those speed measurements come from Google's own systems."
+        },
+        "doesNot": {
+          "title": "What it does not do",
+          "body": "It does not sign in, submit forms, guess hidden addresses, scan ports, test for vulnerabilities or send attack payloads. It does not try to get past access controls. Anything beyond this needs written permission from the website owner."
+        },
+        "limits": {
+          "title": "Limits",
+          "body": "For one assessment the scanner reads at most 50 pages of the same website, makes at most 2 requests per second, reads at most 5 MB per page and stops after 2 minutes. A website is assessed from the public form at most once every 24 hours."
+        },
+        "identify": {
+          "title": "How to recognize it",
+          "body": "Requests from the scanner carry the user agent KeepTrackAssessment, followed by a version number and a link to this page."
+        },
+        "optOut": {
+          "title": "Asking us not to assess your website",
+          "body": "If you own or manage a website and do not want it assessed, tell us through the contact page and include the website address. We add it to a list that is checked before every assessment."
         }
       }
     }
@@ -1279,6 +1313,34 @@
         "url": "Enter an https link without a user name or password."
       },
       "editTitle": "Edit project"
+    },
+    "optOuts": {
+      "link": "Websites not to assess",
+      "back": "Back to assessments",
+      "title": "Websites not to assess",
+      "intro": "Owners who ask us not to assess their website are listed here. Every assessment checks this list first, including requests already waiting. An entry also covers the website's subdomains, and www. is ignored. The scanner page tells owners how to ask.",
+      "addTitle": "Add a website",
+      "host": "Website address or domain",
+      "hostHint": "For example example.com. Subdomains are covered too.",
+      "note": "Internal note (optional)",
+      "noteHint": "Who asked and how. Never shown publicly; do not paste message contents.",
+      "add": "Add to the list",
+      "listTitle": "On the list ({count})",
+      "empty": "No website is on the list.",
+      "added": "Added on {date} by {name}",
+      "remove": "Remove",
+      "removeNamed": "Remove {host} from the list",
+      "errors": {
+        "required": "Enter the website address.",
+        "tooLong": "Keep the note under {max} characters."
+      },
+      "result": {
+        "added": "{host} was added. It will not be assessed.",
+        "exists": "{host} is already on the list.",
+        "notFound": "This entry no longer exists. Reload the page.",
+        "forbidden": "You do not have permission to change this list.",
+        "error": "Something went wrong. Try again."
+      }
     }
   },
   "assessmentPage": {
@@ -1324,7 +1386,8 @@
       "credentials": "Remove the user name or password from the address.",
       "ip": "Enter the website's domain name, not an IP address.",
       "internal": "This address cannot be assessed. Enter the public address of your website.",
-      "unresolvable": "We could not find this website. Check the spelling of the address."
+      "unresolvable": "We could not find this website. Check the spelling of the address.",
+      "optedOut": "The owner of this website asked us not to assess it."
     },
     "errors": {
       "summary": "Please check the highlighted fields.",
@@ -1366,7 +1429,8 @@
         "TLS_ERROR": "The website's security certificate could not be checked.",
         "TOO_MANY_REDIRECTS": "The website redirects too many times.",
         "NOT_HTML": "The address does not lead to a web page.",
-        "OTHER": "Something went wrong during the assessment."
+        "OTHER": "Something went wrong during the assessment.",
+        "OPTED_OUT": "The owner of this website asked us not to assess it."
       }
     },
     "scored": {

@@ -1,0 +1,246 @@
+# Keep Track production stack (decision 0016). Runs on one server with Docker Compose.
+#
+#   docker compose -f compose.yml --env-file /etc/keep-track/production.env up -d
+#
+# Use deploy.sh instead of calling this file directly: it pulls the images, runs the
+# migrations first and checks the health of the new version.
+#
+# Networks (ARCHITECTURE.md section 12, SECURITY.md 3.5):
+# - edge:       Caddy and the web app. Caddy is the only service with public ports.
+# - web:        web app, web worker, PostgreSQL, web Redis, backup job. Has internet access
+#               (email, Claude API, Sentry, object storage).
+# - assessment: internal only (no internet): web app, assessment API and worker, their Redis,
+#               SeaweedFS. The web app calls the API here and receives result callbacks here.
+# - scan:       the only internet route of the assessment API and worker. egress-firewall.sh
+#               drops traffic from this network to private and internal addresses.
+# The assessment service has no route to PostgreSQL.
+
+name: keep-track
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "5"
+
+x-hardening: &hardening
+  restart: unless-stopped
+  logging: *logging
+  security_opt: ["no-new-privileges:true"]
+
+x-web-env: &web-env
+  APP_ENV: production
+  NODE_ENV: production
+  SITE_URL: https://${SITE_DOMAIN:?set SITE_DOMAIN}
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+  DATABASE_URL: postgresql://${POSTGRES_USER:?set POSTGRES_USER}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:?set POSTGRES_DB}
+  REDIS_URL: redis://redis:6379/0
+  ASSESSMENT_SERVICE_URL: http://assessment-api:8000
+  ASSESSMENT_SERVICE_TOKEN: ${ASSESSMENT_SERVICE_TOKEN:?set ASSESSMENT_SERVICE_TOKEN}
+  ASSESSMENT_CALLBACK_SECRET: ${ASSESSMENT_CALLBACK_SECRET:?set ASSESSMENT_CALLBACK_SECRET}
+  BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET}
+  SENTRY_DSN: ${SENTRY_DSN:-}
+  SMTP_URL: ${SMTP_URL:?set SMTP_URL}
+  EMAIL_FROM: ${EMAIL_FROM:?set EMAIL_FROM}
+  LEAD_NOTIFICATION_TO: ${LEAD_NOTIFICATION_TO:?set LEAD_NOTIFICATION_TO}
+  ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:?set ANTHROPIC_API_KEY}
+  AI_MODEL: ${AI_MODEL:-claude-opus-5-5}
+  TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:?set TURNSTILE_SITE_KEY}
+  TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:?set TURNSTILE_SECRET_KEY}
+
+x-assessment-env: &assessment-env
+  APP_ENV: production
+  LOG_LEVEL: ${ASSESSMENT_LOG_LEVEL:-INFO}
+  REDIS_URL: redis://redis-assessment:6379/0
+  SERVICE_TOKEN: ${ASSESSMENT_SERVICE_TOKEN}
+  CALLBACK_SECRET: ${ASSESSMENT_CALLBACK_SECRET}
+  WEB_APP_INTERNAL_URL: http://web:3000
+  SENTRY_DSN: ${ASSESSMENT_SENTRY_DSN:-}
+  PAGESPEED_API_KEY: ${PAGESPEED_API_KEY:?set PAGESPEED_API_KEY}
+  S3_ENDPOINT: http://seaweedfs:8333
+  S3_ACCESS_KEY: ${S3_ACCESS_KEY:?set S3_ACCESS_KEY}
+  S3_SECRET_KEY: ${S3_SECRET_KEY:?set S3_SECRET_KEY}
+  DBIP_COUNTRY_PATH: /srv/geo/dbip-country-lite.mmdb
+  SCANNER_INFO_URL: https://${SITE_DOMAIN}/en/scanner
+
+services:
+  caddy:
+    <<: *hardening
+    image: caddy:2.10-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Optional extra settings, for example the rehearsal password (decision 0016, item 9).
+      - /etc/keep-track/caddy:/etc/caddy/extra:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      web:
+        condition: service_healthy
+    networks: [edge]
+
+  postgres:
+    <<: *hardening
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [web]
+
+  redis:
+    <<: *hardening
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [web]
+
+  migrate:
+    image: ${KT_IMAGE_PREFIX:-ghcr.io/mohammedathamna/keep-track}/migrate:${KT_VERSION:?set KT_VERSION}
+    environment: *web-env
+    logging: *logging
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+    profiles: [migrate]
+    networks: [web]
+
+  web:
+    <<: *hardening
+    image: ${KT_IMAGE_PREFIX:-ghcr.io/mohammedathamna/keep-track}/web:${KT_VERSION}
+    environment: *web-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks: [edge, web, assessment]
+
+  web-worker:
+    <<: *hardening
+    image: ${KT_IMAGE_PREFIX:-ghcr.io/mohammedathamna/keep-track}/worker:${KT_VERSION}
+    environment: *web-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks: [web]
+
+  redis-assessment:
+    <<: *hardening
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [assessment]
+
+  seaweedfs:
+    <<: *hardening
+    image: chrislusf/seaweedfs:4.57
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        printf '{"identities":[{"name":"keeptrack","credentials":[{"accessKey":"%s","secretKey":"%s"}],"actions":["Admin","Read","Write","List","Tagging"]}]}'
+        "$$S3_ACCESS_KEY" "$$S3_SECRET_KEY" > /tmp/s3.json &&
+        exec weed server -dir=/data -ip.bind=0.0.0.0 -s3 -s3.port=8333 -s3.config=/tmp/s3.json
+    environment:
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY}
+      S3_SECRET_KEY: ${S3_SECRET_KEY}
+    volumes:
+      - seaweedfs-data:/data
+    networks: [assessment]
+
+  assessment-api:
+    <<: *hardening
+    image: ${KT_IMAGE_PREFIX:-ghcr.io/mohammedathamna/keep-track}/assessment:${KT_VERSION}
+    environment: *assessment-env
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    volumes:
+      - /srv/keep-track/geo:/srv/geo:ro
+    depends_on:
+      redis-assessment:
+        condition: service_healthy
+    networks: [assessment, scan]
+
+  assessment-worker:
+    <<: *hardening
+    image: ${KT_IMAGE_PREFIX:-ghcr.io/mohammedathamna/keep-track}/assessment:${KT_VERSION}
+    command: ["arq", "app.worker.WorkerSettings"]
+    environment: *assessment-env
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    healthcheck:
+      disable: true
+    volumes:
+      - /srv/keep-track/geo:/srv/geo:ro
+    depends_on:
+      redis-assessment:
+        condition: service_healthy
+      seaweedfs:
+        condition: service_started
+    networks: [assessment, scan]
+
+  # Nightly backup (decision 0016, item 7). Started by the systemd timer in backup.timer:
+  #   docker compose ... --profile ops run --rm backup
+  backup:
+    build: ./backup
+    environment:
+      PGHOST: postgres
+      PGUSER: ${POSTGRES_USER}
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+      PGDATABASE: ${POSTGRES_DB}
+      RESTIC_REPOSITORY: ${RESTIC_REPOSITORY:?set RESTIC_REPOSITORY}
+      RESTIC_PASSWORD: ${RESTIC_PASSWORD:?set RESTIC_PASSWORD}
+      AWS_ACCESS_KEY_ID: ${BACKUP_S3_ACCESS_KEY:?set BACKUP_S3_ACCESS_KEY}
+      AWS_SECRET_ACCESS_KEY: ${BACKUP_S3_SECRET_KEY:?set BACKUP_S3_SECRET_KEY}
+      BACKUP_CHECKIN_URL: ${BACKUP_CHECKIN_URL:-}
+    volumes:
+      - seaweedfs-data:/seaweedfs:ro
+    logging: *logging
+    restart: "no"
+    profiles: [ops]
+    networks: [web]
+
+networks:
+  edge:
+  web:
+  assessment:
+    internal: true
+  scan:
+    driver: bridge
+    driver_opts:
+      com.docker.network.bridge.name: kt-scan
+    ipam:
+      config:
+        - subnet: 172.31.250.0/24
+
+volumes:
+  postgres-data:
+  seaweedfs-data:
+  caddy-data:
+  caddy-config:

@@ -28,6 +28,7 @@ export const solutionLinks = [
 export const legalLinks = [
   { key: "privacy", href: "/privacy" },
   { key: "terms", href: "/terms" },
+  { key: "scanner", href: "/scanner" },
 ] as const;
 
 /**

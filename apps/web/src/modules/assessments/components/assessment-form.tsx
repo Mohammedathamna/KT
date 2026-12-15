@@ -6,7 +6,7 @@ import { useActionState, useEffect, useRef } from "react";
 import { Alert, Button, Checkbox, Input, Select, Textarea } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { type AssessmentFormState, submitAssessmentFormAction } from "../actions";
-import { HONEYPOT_FIELD } from "../rules";
+import { HONEYPOT_FIELD } from "../form-fields";
 import type { AssessmentFormField } from "../schemas";
 
 interface AssessmentFormProps {

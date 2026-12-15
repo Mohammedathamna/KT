@@ -20,6 +20,7 @@ from app.logging import configure_logging
 from app.observability import init_sentry
 from app.pipeline.run import Dependencies, run_assessment
 from app.quota.pagespeed import PageSpeedQuota
+from app.security.safe_http import SafeHttpClient, user_agent
 from app.settings import get_settings
 from app.storage.objects import ObjectStorage
 
@@ -56,6 +57,7 @@ async def startup(ctx: dict[str, Any]) -> None:
             redis, daily_quota=settings.pagespeed_daily_quota, per_second=settings.pagespeed_per_second
         ),
         storage=ObjectStorage(settings) if settings.storage_enabled else None,
+        client_factory=lambda: SafeHttpClient(user_agent=user_agent(str(settings.scanner_info_url))),
     )
     storage = ctx["deps"].storage
     if storage is not None and not await storage.ensure_bucket():

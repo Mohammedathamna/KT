@@ -42,6 +42,9 @@ export default async function AssessmentsPage({ searchParams }: PageProps) {
           {t("assessments.count", { count: total })}
         </p>
       </div>
+      <Link href="/admin/assessments/opt-outs" className="w-fit font-medium text-blue underline">
+        {t("optOuts.link")}
+      </Link>
 
       <form method="get" aria-label={t("assessments.filters.label")} className="flex flex-wrap items-end gap-4 rounded-xl bg-white p-4">
         <Select

@@ -25,7 +25,14 @@ import httpx2
 from app import __version__
 from app.security.url_guard import NormalizedUrl, UrlRejected, check_address, normalize_url
 
-USER_AGENT = f"KeepTrackAssessment/{__version__} (+https://keeptrack.io/scanner)"
+USER_AGENT_PRODUCT = f"KeepTrackAssessment/{__version__}"
+
+
+def user_agent(info_url: str) -> str:
+    """User agent that names Keep Track and links to the scanner page (SECURITY.md 3.4)."""
+    return f"{USER_AGENT_PRODUCT} (+{info_url})"
+
+
 MAX_REDIRECTS = 5
 DEFAULT_MAX_BYTES = 5 * 1024 * 1024
 CONNECT_TIMEOUT_SECONDS = 5.0
@@ -111,6 +118,7 @@ class SafeHttpClient:
         transport: httpx2.AsyncBaseTransport | None = None,
         throttle: HostThrottle | None = None,
         allow_ip_literal: bool = False,
+        user_agent: str = USER_AGENT_PRODUCT,
     ) -> None:
         self._resolver = resolver
         self._throttle = throttle or HostThrottle()
@@ -120,7 +128,7 @@ class SafeHttpClient:
             follow_redirects=False,
             trust_env=False,  # never use proxy settings or .netrc from the environment
             timeout=httpx2.Timeout(REQUEST_TIMEOUT_SECONDS, connect=CONNECT_TIMEOUT_SECONDS),
-            headers={"User-Agent": USER_AGENT},
+            headers={"User-Agent": user_agent},
         )
 
     async def __aenter__(self) -> "SafeHttpClient":

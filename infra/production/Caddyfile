@@ -1,0 +1,42 @@
+# Keep Track public entry (decision 0016, item 2).
+# Automatic HTTPS for SITE_DOMAIN; www redirects to the main domain.
+# Security headers and the Content-Security-Policy come from the web app (next.config.ts, proxy.ts).
+
+{
+	email {$ACME_EMAIL}
+	servers {
+		# Do not show the server software.
+		protocols h1 h2 h3
+	}
+}
+
+www.{$SITE_DOMAIN} {
+	redir https://{$SITE_DOMAIN}{uri} permanent
+}
+
+{$SITE_DOMAIN} {
+	encode zstd gzip
+
+	# Internal routes (result callbacks from the assessment service) are reachable only on the
+	# private network (SECURITY.md 3.7). From outside they do not exist.
+	@internal path /api/internal /api/internal/*
+	respond @internal 404
+
+	# Optional settings dropped in by the operator, for example the rehearsal password
+	# (decision 0016, item 9): /etc/keep-track/caddy/*.caddy on the server.
+	import /etc/caddy/extra/*.caddy
+
+	reverse_proxy web:3000 {
+		# The web app reads the visitor's address from the first X-Forwarded-For entry
+		# (src/lib/request-context.ts). Caddy sets it from the connection, never from the client.
+		header_up X-Forwarded-For {remote_host}
+		header_up -X-Real-IP
+	}
+
+	header -Server
+
+	log {
+		output stdout
+		format json
+	}
+}

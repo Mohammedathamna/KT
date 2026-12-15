@@ -252,6 +252,33 @@ test("a contact form submission appears in the admin and status changes are reco
   await expect(admin.getByRole("link", { name: `E2E project ${runId}` })).toBeVisible();
   await expectNoSeriousAxeIssues(admin);
 
+  // 4f. Host opt-out list (SECURITY.md section 4): the team adds a website; a request for one of
+  // its subdomains is then refused, here in Arabic.
+  const optOutHost = `e2e-optout-${runId}.com`;
+  await admin.goto("/admin/assessments");
+  await admin.getByRole("link", { name: "Websites not to assess" }).click();
+  await expect(admin.getByRole("heading", { level: 1, name: "Websites not to assess" })).toBeVisible();
+  await admin.getByLabel("Website address or domain").fill(`https://www.${optOutHost}/contact`);
+  await admin.getByRole("button", { name: "Add to the list" }).click();
+  await expect(admin.getByRole("status")).toContainText(`${optOutHost} was added`);
+  await expect(admin.getByRole("button", { name: `Remove ${optOutHost} from the list` })).toBeVisible();
+  await expectNoSeriousAxeIssues(admin);
+
+  const optedOutVisitor = await newPage(browser);
+  await optedOutVisitor.goto("/ar/assessment");
+  await optedOutVisitor.locator('input[name="url"]').fill(`shop.${optOutHost}`);
+  await optedOutVisitor.locator('input[name="country"]').fill("الأردن");
+  await optedOutVisitor.locator('input[name="name"]').fill(assessmentVisitorName);
+  await optedOutVisitor.locator('input[name="email"]').fill(`optout-${runId}@example.com`);
+  await optedOutVisitor.getByRole("checkbox").check();
+  await optedOutVisitor.getByRole("button", { name: "ابدأ الفحص" }).click();
+  await expect(optedOutVisitor.getByText("طلب صاحب هذا الموقع ألا نفحصه.")).toBeVisible();
+  await expect(optedOutVisitor).toHaveURL(/\/ar\/assessment$/);
+  await expectNoSeriousAxeIssues(optedOutVisitor);
+
+  await admin.getByRole("button", { name: `Remove ${optOutHost} from the list` }).click();
+  await expect(admin.getByRole("button", { name: `Remove ${optOutHost} from the list` })).toHaveCount(0);
+
   // 5. Signing in again asks for the authenticator code.
   await admin.getByRole("button", { name: "Sign out" }).click();
   await expect(admin).toHaveURL(/\/login$/);

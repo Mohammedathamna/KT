@@ -9,7 +9,7 @@ const categoryOrder = ["PERFORMANCE", "SEO", "ACCESSIBILITY", "MOBILE", "TECHNIC
 const knownChecks = ["pagespeed", "html", "links", "technology", "security_headers"] as const;
 // Notes the service may add to the limitations (apps/assessment-service/app/pipeline/run.py).
 const knownNotes = ["scanner_refused", "html_truncated", "psi_budget_exhausted", "links_partial"] as const;
-const knownFailures = ["URL_INVALID", "URL_BLOCKED", "DNS_NO_ADDRESS", "UNREACHABLE", "TIMEOUT", "TLS_ERROR", "TOO_MANY_REDIRECTS", "NOT_HTML"] as const;
+const knownFailures = ["URL_INVALID", "URL_BLOCKED", "DNS_NO_ADDRESS", "UNREACHABLE", "TIMEOUT", "TLS_ERROR", "TOO_MANY_REDIRECTS", "NOT_HTML", "OPTED_OUT"] as const;
 type KnownFailure = (typeof knownFailures)[number];
 
 /** Score bands for the colour and the short word next to a number (decision 0012, item 8). */

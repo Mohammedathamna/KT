@@ -48,7 +48,11 @@ def test_docs_disabled_outside_local() -> None:
     async def ready() -> bool:
         return True
 
-    settings = make_settings(app_env="staging", pagespeed_api_key=SecretStr("k" * 39))
+    settings = make_settings(
+        app_env="staging",
+        pagespeed_api_key=SecretStr("k" * 39),
+        scanner_info_url="https://example.test/en/scanner",
+    )
     app = create_app(settings, redis_check=ready, queue=FakeQueue())
     with TestClient(app) as client:
         assert client.get("/docs").status_code == 404

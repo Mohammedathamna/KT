@@ -17,6 +17,7 @@ const templates = [
   "/insights",
   "/contact",
   "/privacy",
+  "/scanner",
   "/design-system",
   "/does-not-exist",
 ];

@@ -84,7 +84,10 @@ A dedicated test suite covers: private IPs, IPv6 forms, decimal and octal IP not
 | Global assessment concurrency | Fixed number of workers; queue length limit |
 
 - Bot protection on public forms (since M3, decision 0011): a hidden honeypot field and the per-IP limit always; Cloudflare Turnstile when its keys are set (required in production), verified on the server and failing closed.
-- A blocklist of hosts that asked not to be scanned is checked before every assessment.
+- A list of hosts whose owners asked not to be assessed (since M7, admin page "Websites not to assess", permission `assessments.write`).
+  - It is checked when a request arrives, and again right before each job is sent to the assessment service. A job already waiting then fails with `OPTED_OUT`.
+  - An entry covers the host and its subdomains; `www.` is ignored.
+  - The scanner page (`/scanner`) tells owners how to ask.
 - Rate limits are stored in Redis and apply to the web app and the assessment service. In the web app they fail open (an unavailable Redis is logged, not a lockout) because Better Auth's account lockout (5 failed attempts, 15 minutes) still protects sign-in. The per-account key is a hash of the email, so Redis never holds addresses. The client address is the first `X-Forwarded-For` entry, which the reverse proxy in front of the app must set (M7).
 
 ## 4.1 What the assessment does and does not do
@@ -133,7 +136,7 @@ Anything beyond this list requires written authorization from the website owner,
 
 # 9. Secrets and Configuration
 
-- Secrets are stored in the hosting provider's secret manager, never in the repository.
+- Secrets are stored in the hosting provider's secret manager, never in the repository. First release (decision 0016): one root-only file on the server (`/etc/keep-track/production.env`, mode 600), because a single VPS has no secret manager.
 - `.env` files are in `.gitignore`; `.env.example` contains names only.
 - Environment variables are validated at startup (Zod in web, Pydantic Settings in the service). The app does not start with missing or invalid configuration.
 - Only variables prefixed `NEXT_PUBLIC_` reach the browser, and none of them is secret. CI checks this.
@@ -172,13 +175,26 @@ Anything beyond this list requires written authorization from the website owner,
 
 # 14. Before Launch Checklist
 
-- [ ] SSRF test suite passes in CI.
+Status on 2026-12-14 (M7). How to check each item on the server: OPERATIONS.md section 9.
+
+- [x] SSRF test suite passes in CI (`test_url_guard.py`, `test_http_boundary.py`, `test_safe_http.py`).
 - [ ] Egress filter verified from the deployed assessment worker (internal addresses unreachable).
-- [ ] Two-factor authentication enforced for all platform users.
+  - `egress-firewall.sh` was tested locally on Docker test networks: public addresses open; metadata, gateway and Docker addresses blocked.
+  - Still to run: `check-egress.sh` on the server.
+- [x] Two-factor authentication enforced for all platform users (since M3).
 - [ ] Organization isolation tests pass.
-- [ ] Security headers verified on production.
+  - No organization user can sign in before the customer portal (Phase 3), so there is nothing to isolate yet.
+  - Required before the portal opens.
+- [ ] Security headers verified on production. They are set by the app (next.config.ts, proxy.ts) and pass locally; to check with `curl` on the domain.
 - [ ] Rate limits and bot protection active on all public forms.
-- [ ] Secrets only in the secret manager; secret scanning active.
+  - Rate limits and the honeypot are active.
+  - Turnstile needs its production keys.
+- [x] Host opt-out list (section 4) checked before every assessment (M7).
+- [ ] Secrets only in the server's root-only settings file (decision 0016); secret scanning active in CI (gitleaks, active).
 - [ ] Backups restored successfully once.
+  - Backup and restore were tested locally: row counts matched, the restore took 5 seconds.
+  - Still to do on production.
 - [ ] Privacy policy, terms and scanner information page published.
+  - The pages exist in both languages, marked as drafts.
+  - They need a legal review, and the privacy policy must name the service providers (decision 0016).
 - [ ] External security review of the assessment service (recommended).

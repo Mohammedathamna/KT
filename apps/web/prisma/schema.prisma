@@ -65,6 +65,7 @@ model User {
   editedReports   AIReport[]           @relation("ReportEditor")
   approvedReports AIReport[]           @relation("ReportApprover")
   proposals       Proposal[]           @relation("ProposalCreator")
+  scanOptOuts     ScanOptOut[]         @relation("ScanOptOutCreator")
   ownedProjects   Project[]            @relation("ProjectOwner")
   assignedTasks   ProjectTask[]        @relation("TaskAssignee")
   projectNotes    ProjectNote[]
@@ -860,4 +861,16 @@ model ProjectNote {
   author  User?   @relation(fields: [authorId], references: [id], onDelete: SetNull)
 
   @@index([projectId, createdAt])
+}
+
+/// Websites whose owners asked not to be assessed (SECURITY.md section 4). Checked before every
+/// assessment; a host also covers its subdomains. Stored without "www.".
+model ScanOptOut {
+  id          String   @id @default(uuid(7)) @db.Uuid
+  host        String   @unique @db.VarChar(253)
+  /// Internal note: who asked and how. Never shown publicly.
+  note        String?  @db.VarChar(500)
+  createdById String   @db.Uuid
+  createdBy   User     @relation("ScanOptOutCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt   DateTime @default(now())
 }

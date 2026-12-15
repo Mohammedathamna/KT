@@ -245,7 +245,7 @@ async function recordLeadOutcome(tx: Prisma.TransactionClient, leadId: string, a
  * Marks an assessment that never produced a result: TIMEOUT after the 30-minute limit, or
  * INTERNAL_ERROR when the service reports the job failed without a result.
  */
-export async function markFailed(assessmentId: string, failureCode: "TIMEOUT" | "INTERNAL_ERROR") {
+export async function markFailed(assessmentId: string, failureCode: "TIMEOUT" | "INTERNAL_ERROR" | "OPTED_OUT") {
   return getDb().$transaction(async (tx) => {
     const { count } = await tx.assessment.updateMany({
       where: { id: assessmentId, status: { in: ["QUEUED", "RUNNING"] }, resultAttempt: null },

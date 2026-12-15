@@ -4,7 +4,7 @@ import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypt
  * Pure rules of the assessments module (decision 0012). No database, no network.
  */
 
-export const HONEYPOT_FIELD = "website_confirm";
+export { HONEYPOT_FIELD } from "./form-fields";
 
 export const assessmentStatuses = ["QUEUED", "RUNNING", "SCORED", "REPORTING", "COMPLETED", "FAILED", "CANCELLED"] as const;
 /** Scored categories first; security and technology observations last (never scored). */
@@ -58,6 +58,28 @@ export function normalizePublicUrl(raw: string): { ok: true; url: string; host: 
   parsed.hostname = host;
   return { ok: true, url: parsed.toString(), host };
 }
+
+/**
+ * Host opt-out list (SECURITY.md section 4). A website owner's request covers the host and its
+ * subdomains; "www." is ignored, so example.com and www.example.com are the same entry.
+ */
+export function withoutWww(host: string): string {
+  return host.startsWith("www.") ? host.slice(4) : host;
+}
+
+/** Normalizes what the team types (an address or a bare host) into the stored host. */
+export function optOutHost(raw: string): { ok: true; host: string } | { ok: false; problem: UrlProblem } {
+  const normalized = normalizePublicUrl(raw);
+  return normalized.ok ? { ok: true, host: withoutWww(normalized.host) } : normalized;
+}
+
+/** Stored hosts that would cover this host: itself and each parent domain. */
+export function optOutCandidates(host: string): string[] {
+  const labels = withoutWww(host.toLowerCase().replace(/\.$/, "")).split(".");
+  return labels.slice(0, -1).map((_, index) => labels.slice(index).join("."));
+}
+
+export { OPT_OUT_NOTE_MAX } from "./form-fields";
 
 /** The random token in the visitor's status page address, and the hash that is stored. */
 export function createAccessToken(): { token: string; hash: string } {

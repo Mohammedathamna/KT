@@ -1,0 +1,16 @@
+# Applies the assessment egress filter at boot, after the stack is up (decision 0016, item 3).
+[Unit]
+Description=Keep Track egress filter for the assessment service
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/srv/keep-track/production
+# Docker starts the containers itself after a reboot (restart: unless-stopped); wait for the bridge.
+ExecStartPre=/bin/sh -c 'for i in $(seq 1 60); do ip link show kt-scan >/dev/null 2>&1 && exit 0; sleep 2; done; exit 1'
+ExecStart=/srv/keep-track/production/egress-firewall.sh
+
+[Install]
+WantedBy=multi-user.target

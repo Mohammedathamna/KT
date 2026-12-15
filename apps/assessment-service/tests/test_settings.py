@@ -48,3 +48,15 @@ def test_storage_settings_go_together() -> None:
     with pytest.raises(ValueError, match="s3_endpoint"):
         make_settings(s3_endpoint="http://localhost:9000")
     assert make_settings().storage_enabled is False
+
+
+def test_scanner_page_must_be_https_outside_local() -> None:
+    production = {
+        "app_env": "production",
+        "callback_secret": SecretStr("d" * 40),
+        "pagespeed_api_key": SecretStr("k" * 30),
+    }
+    with pytest.raises(ValueError, match="scanner_info_url"):
+        make_settings(**production)
+    settings = make_settings(**production, scanner_info_url="https://example.test/en/scanner")
+    assert settings.app_env == "production"

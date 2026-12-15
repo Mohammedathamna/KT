@@ -221,3 +221,11 @@ async def test_requests_to_one_host_are_spaced_out() -> None:
         await throttle.wait("example.com")
     await throttle.wait("other.example.org")  # another host is not delayed further
     assert loop.time() - started >= 0.09
+
+
+def test_user_agent_names_keep_track_and_links_to_the_scanner_page() -> None:
+    from app.security.safe_http import user_agent
+
+    value = user_agent("https://example.test/en/scanner")
+    assert value.startswith("KeepTrackAssessment/")
+    assert value.endswith("(+https://example.test/en/scanner)")

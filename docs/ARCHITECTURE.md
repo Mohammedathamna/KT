@@ -313,7 +313,7 @@ Two independent levels:
 | Assessment service | Python 3.12, FastAPI, Pydantic v2, httpx, selectolax |
 | Assessment jobs | Arq on Redis (separate Redis database from BullMQ) |
 | AI | Anthropic Claude API (official TypeScript SDK) with structured outputs (decision 0013) |
-| Email | Transactional email provider (to be chosen: Resend or Postmark) |
+| Email | Postmark over SMTP (decision 0016) |
 | Files | S3-compatible object storage |
 | Monitoring | Sentry (both apps), structured JSON logs |
 | CI/CD | GitHub Actions |
@@ -331,8 +331,14 @@ Deployment requirements:
 - Web app, web worker, assessment API and assessment worker are deployed as separate containers.
 - The assessment service is reachable only from the web app's private network.
 - The assessment worker's outbound traffic goes through an egress filter that blocks private and internal address ranges (see SECURITY.md).
-- Database migrations run in CI before the new version starts; they are never run automatically by the app at startup.
-- The hosting provider is to be chosen; the design does not depend on one.
+- Database migrations run in the deploy step, as a one-off job before the new version starts; they are never run automatically by the app at startup.
+
+Since M7 (decision 0016):
+- Production is one VPS running `infra/production/compose.yml` behind Caddy, with images built and pushed by CI.
+- The egress filter is host firewall rules on the assessment service's `scan` network.
+- Backups are nightly encrypted restic snapshots to off-site object storage.
+- There is no permanent staging environment yet: the first deployment is a password-protected rehearsal.
+- The runbook is OPERATIONS.md.
 
 # 13. Quality Gates (CI)
 
@@ -340,13 +346,13 @@ Every pull request runs:
 - Web: `tsc --noEmit`, ESLint, Vitest unit tests, Prisma schema validation.
 - Assessment service: ruff, mypy (strict), pytest, including the SSRF test suite.
 - Contract check: the TypeScript types in `packages/assessment-contract` match the service's current OpenAPI schema.
-- Playwright tests in both languages, on a desktop and a mobile viewport: locale routing, keyboard navigation, the mobile menu, and an axe accessibility check on every page template that fails on serious or critical WCAG 2.2 A/AA issues (since M1). Since M2 also SEO (canonical, hreflang, sitemap, robots), the Content-Security-Policy and content labeling, against a seeded database. Critical flows (assessment request, admin sign-in) are added with their milestones.
+- Playwright tests in both languages, on a desktop and a mobile viewport: locale routing, keyboard navigation, the mobile menu, and an axe accessibility check on every page template that fails on serious or critical WCAG 2.2 A/AA issues (since M1). Since M2 also SEO (canonical, hreflang, sitemap, robots), the Content-Security-Policy and content labeling, against a seeded database. Critical flows (assessment request, admin sign-in) are added with their milestones. Since M7, a performance budget on key public pages in both languages (`e2e/performance.spec.ts`): at most 200 KB of compressed JavaScript, 450 KB in total, 40 requests, layout shift 0.1, largest contentful paint 2.5 s.
 
 # 14. Open Decisions
 
 | # | Decision | Owner |
 |---|---|---|
-| 1 | Hosting provider | Founder + engineering |
-| 2 | Email provider | Engineering |
+| 1 | ~~Hosting provider~~ Decided: one VPS with Docker (decision 0016) | Founder + engineering |
+| 2 | ~~Email provider~~ Decided: Postmark (decision 0016) | Engineering |
 | 3 | Whether to run local Lighthouse, and when (triggers in ASSESSMENT_ENGINE_EVOLUTION.md) | Engineering, after MVP |
 | 4 | How agencies get their own CRM in Phase 4 (see DATABASE.md section 6) | Founder + engineering |

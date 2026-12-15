@@ -1,12 +1,6 @@
 import { createHmac } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import {
-  createAccessToken,
-  hashAccessToken,
-  isWellFormedAccessToken,
-  normalizePublicUrl,
-  verifyCallbackSignature,
-} from "./rules";
+import { createAccessToken, hashAccessToken, isWellFormedAccessToken, normalizePublicUrl, optOutCandidates, optOutHost, verifyCallbackSignature } from "./rules";
 
 describe("normalizePublicUrl", () => {
   it.each([
@@ -71,5 +65,24 @@ describe("verifyCallbackSignature", () => {
     expect(verifyCallbackSignature({ ...base, signature: sign(1000).slice(3) })).toBe(false);
     expect(verifyCallbackSignature({ ...base, signature: "v1=abcd" })).toBe(false);
     expect(verifyCallbackSignature({ ...base, timestamp: "1e3" })).toBe(false);
+  });
+});
+
+describe("host opt-out list", () => {
+  it("stores what the team types as a bare host without www.", () => {
+    expect(optOutHost("https://www.Example.com/contact")).toEqual({ ok: true, host: "example.com" });
+    expect(optOutHost("shop.example.com")).toEqual({ ok: true, host: "shop.example.com" });
+    expect(optOutHost("not a site")).toMatchObject({ ok: false });
+    expect(optOutHost("http://localhost")).toEqual({ ok: false, problem: "internal" });
+  });
+
+  it("matches the host itself and every parent domain", () => {
+    expect(optOutCandidates("www.shop.example.co.uk")).toEqual(["shop.example.co.uk", "example.co.uk", "co.uk"]);
+    expect(optOutCandidates("example.com")).toEqual(["example.com"]);
+    expect(optOutCandidates("WWW.Example.com.")).toEqual(["example.com"]);
+  });
+
+  it("does not match a different domain that only ends the same way", () => {
+    expect(optOutCandidates("notexample.com")).not.toContain("example.com");
   });
 });

@@ -36,6 +36,7 @@ import {
   assessmentFormSchema,
   assessmentResultSchema,
 } from "./schemas";
+import { findOptOutFor } from "./opt-out-repository";
 
 /** Assessments business logic (no React, no HTTP framework). Decision 0012. */
 
@@ -44,7 +45,7 @@ const log = logger.child({ component: "assessments" });
 export type AssessmentFormResult =
   | { status: "created"; token: string; locale: "en" | "ar" }
   | { status: "invalid"; fields: AssessmentFormField[] }
-  | { status: "url-refused"; problem: UrlProblem | "unresolvable" }
+  | { status: "url-refused"; problem: UrlProblem | "unresolvable" | "optedOut" }
   | { status: "rate-limited" }
   | { status: "bot-check-failed" }
   | { status: "error" };
@@ -80,6 +81,11 @@ export async function submitAssessmentForm(
 
   const normalized = normalizePublicUrl(input.url);
   if (!normalized.ok) return { status: "url-refused", problem: normalized.problem };
+  // The owner asked us not to assess this website (SECURITY.md section 4).
+  if (await findOptOutFor(normalized.host)) {
+    log.info("assessment request refused: the website is on the opt-out list");
+    return { status: "url-refused", problem: "optedOut" };
+  }
 
   // DNS check by the assessment service (every address must be public). When the service
   // is unreachable the form still succeeds: the worker checks the address again before any request.
@@ -141,6 +147,12 @@ type SubmitOutcome = "accepted" | "refused" | "unavailable";
 /** Sends a job to the assessment service. A failure is logged; the worker sends it again. */
 async function submit(assessment: Submittable): Promise<SubmitOutcome> {
   try {
+    // Checked again right before the job is sent: an entry may have been added since the request.
+    if (await findOptOutFor(new URL(assessment.website.normalizedUrl).hostname)) {
+      await markFailed(assessment.id, "OPTED_OUT");
+      log.info({ assessmentId: assessment.id }, "assessment stopped: the website is on the opt-out list");
+      return "refused";
+    }
     const outcome = await submitToEngine({
       assessment_id: assessment.id,
       url: assessment.website.normalizedUrl,

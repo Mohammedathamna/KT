@@ -42,7 +42,9 @@ export type AuditAction =
   | "project.task_added"
   | "project.task_updated"
   | "project.deliverable_added"
-  | "project.deliverable_removed";
+  | "project.deliverable_removed"
+  | "scan_opt_out.added"
+  | "scan_opt_out.removed";
 
 export interface AuditEntry {
   /** Null for system actions (for example a lead created by a public form). */
@@ -59,7 +61,8 @@ export interface AuditEntry {
     | "Service"
     | "Proposal"
     | "Organization"
-    | "Project";
+    | "Project"
+    | "ScanOptOut";
   targetId: string | null;
   metadata?: Prisma.InputJsonObject;
   context?: RequestContext;

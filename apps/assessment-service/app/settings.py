@@ -50,6 +50,9 @@ class Settings(BaseSettings):
     s3_secret_key: SecretStr | None = None
     artifact_retention_days: int = Field(default=90, ge=1)
 
+    # Public page that explains the scanner; linked from its user agent (SECURITY.md 3.4).
+    scanner_info_url: HttpUrl = HttpUrl("http://localhost:3000/en/scanner")
+
     # DB-IP Lite country database (MMDB), for the hosting-country signal. Optional.
     dbip_country_path: Path | None = None
 
@@ -62,6 +65,8 @@ class Settings(BaseSettings):
             raise ValueError("callback_secret must differ from service_token (one secret per direction)")
         if self.app_env != "local" and self.pagespeed_api_key is None:
             raise ValueError("pagespeed_api_key is required outside local (decision 0012)")
+        if self.app_env != "local" and self.scanner_info_url.scheme != "https":
+            raise ValueError("scanner_info_url must be an https:// address outside local")
         s3_values = (self.s3_endpoint, self.s3_access_key, self.s3_secret_key)
         if any(value is not None for value in s3_values) and not all(
             value is not None for value in s3_values

@@ -17,6 +17,7 @@ docs/
 ├── ASSESSMENT_ENGINE_EVOLUTION.md     regional measurement and scaling plan
 ├── GLOSSARY.md                        shared terms (English / Arabic)
 ├── SETUP.md                           running the project locally
+├── OPERATIONS.md                      production server, deploys, backups, monitoring
 ├── product/
 │   ├── UX_UI_PRODUCT_SPECIFICATION.md     website UX, sitemap, routes
 │   └── HOMEPAGE_DESIGN_SPECIFICATION.md   homepage, section by section
@@ -85,3 +86,4 @@ A decision record marked **Accepted** overrides older text in any document until
 | ASSESSMENT_ENGINE_EVOLUTION.md | 1.0 | Draft for founder approval |
 | GLOSSARY.md | 1.0 | Draft |
 | SETUP.md | 1.0 | Current |
+| OPERATIONS.md | 1.0 | Draft (decision 0016) |

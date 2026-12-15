@@ -79,7 +79,7 @@ Only the main fields are listed. Types follow Prisma.
 | lastLoginAt | datetime nullable | |
 | disabledAt | datetime nullable | |
 
-**StaffPermission** — fine-grained permissions for STAFF (for example `crm.write`, `projects.write`, `content.publish`). SUPER_ADMIN has all of them.
+**StaffPermission** — fine-grained permissions for STAFF (for example `crm.write`, `projects.write`, `content.publish`; `assessments.write` manages the host opt-out list). SUPER_ADMIN has all of them.
 
 **Organization**
 | Field | Type | Notes |
@@ -172,6 +172,11 @@ Created in M4 (decision 0012, migration `20261214120000_websites_and_assessments
 | source | string | pagespeed, html, links, security_headers... |
 
 **AssessmentArtifact** — `assessmentId`, `kind`, `storageKey`, `sha256`, `sizeBytes`, `expiresAt`. Points to raw output in object storage.
+
+**ScanOptOut** (M7, migration `20261216090000_scan_opt_out`) — websites whose owners asked not to be assessed (SECURITY.md section 4).
+- Fields: `host` (unique), an optional internal `note` of at most 500 characters, `createdById`, `createdAt`.
+- `host` is lowercase and without `www.` (a CHECK constraint). An entry also covers its subdomains.
+- Adding and removing an entry are in the audit log (`scan_opt_out.added`, `scan_opt_out.removed`).
 
 ## 4.4 Reports
 

@@ -1,0 +1,10 @@
+# Nightly backup (decision 0016, item 7). Install: see docs/OPERATIONS.md.
+[Unit]
+Description=Keep Track backup
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/srv/keep-track/production
+ExecStart=/usr/bin/docker compose -f compose.yml --env-file /etc/keep-track/production.env --profile ops run --rm backup

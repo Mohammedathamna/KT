@@ -168,6 +168,7 @@ services:
       S3_SECRET_KEY: ${S3_SECRET_KEY}
       # DB-IP Lite country file, downloaded into infra/data (not in Git). Optional.
       DBIP_COUNTRY_PATH: /srv/geo/dbip-country-lite.mmdb
+      SCANNER_INFO_URL: http://localhost:3000/en/scanner
     ports:
       - "127.0.0.1:8000:8000"
     volumes:

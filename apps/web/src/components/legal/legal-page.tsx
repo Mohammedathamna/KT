@@ -5,6 +5,7 @@ import { Container } from "@/components/ui";
 const sectionKeys = {
   privacy: ["who", "collect", "cookies", "assessments", "sharing", "rights"],
   terms: ["use", "content", "assessments", "ip", "changes"],
+  scanner: ["what", "does", "doesNot", "limits", "identify", "optOut"],
 } as const;
 
 export type LegalDocument = keyof typeof sectionKeys;
@@ -13,7 +14,7 @@ export type LegalDocument = keyof typeof sectionKeys;
 const lastUpdated = new Date("2026-12-12T00:00:00Z");
 
 /**
- * Privacy Policy and Terms of Service. The text is a draft and says so on the page until it
+ * Privacy Policy, Terms of Service and the scanner page (linked from the scanner's user agent). The text is a draft and says so on the page until it
  * has been reviewed by a legal advisor for each target country (docs/SECURITY.md section 12).
  */
 export async function LegalPage({ document }: { document: LegalDocument }) {
