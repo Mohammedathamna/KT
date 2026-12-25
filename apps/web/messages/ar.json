@@ -893,7 +893,7 @@
         "score": "الدرجة"
       },
       "unclaimed": "لم يُطلب التقرير",
-      "unclaimedUntil": "لا يوجد: لم يُطلب التقرير. يُحذف بعد {date}."
+      "unclaimedUntil": "لا يوجد: لم يُطلب التقرير. يُحذف بعد <date></date>."
     },
     "assessment": {
       "back": "كل الفحوصات",
@@ -976,11 +976,11 @@
       "prompt": "إصدار التعليمات",
       "usage": "الرموز: {input} داخلة، {output} خارجة، {attempts} محاولة",
       "failure": "سبب الفشل",
-      "edited": "عدّله {name} في {date}",
-      "approved": "اعتمده {name} في {date}",
-      "sentAt": "أُرسل في {date}",
+      "edited": "عدّله {name} في <date></date>",
+      "approved": "اعتمده {name} في <date></date>",
+      "sentAt": "أُرسل في <date></date>",
       "links": "الروابط",
-      "linkRow": "أُنشئ {created}، ينتهي {expires}، {views, plural, =0 {لم يُفتح بعد} one {فُتح مرة واحدة} two {فُتح مرتين} few {فُتح # مرات} many {فُتح # مرة} other {فُتح # مرة}}",
+      "linkRow": "أُنشئ <created></created>، ينتهي <expires></expires>، {views, plural, =0 {لم يُفتح بعد} one {فُتح مرة واحدة} two {فُتح مرتين} few {فُتح # مرات} many {فُتح # مرة} other {فُتح # مرة}}",
       "revoked": "مُلغى",
       "noContent": "لا يوجد نص للتقرير بعد.",
       "readOnly": "يمكن تعديله فقط لأعضاء الفريق المخوّلين بمراجعة التقارير.",
@@ -1032,7 +1032,7 @@
       "edit": "تعديل",
       "untitled": "بلا عنوان",
       "missingLanguage": "{language} غير موجودة",
-      "updated": "حُدّث {date}",
+      "updated": "حُدّث <date></date>",
       "back": "كل المحتوى",
       "editCaseStudy": "تعديل دراسة الحالة",
       "editInsight": "تعديل المقال",
@@ -1160,8 +1160,8 @@
       "pastValidity": "انقضى تاريخ الصلاحية. اجعل حالة العرض منتهي الصلاحية إن لم يقبله العميل.",
       "noStatusChange": "لا توجد تغييرات أخرى على الحالة.",
       "createdBy": "أنشأه {name}",
-      "sentOn": "أُرسل في {date}",
-      "decidedOn": "حُسم في {date}",
+      "sentOn": "أُرسل في <date></date>",
+      "decidedOn": "حُسم في <date></date>",
       "fields": {
         "title": "العنوان",
         "locale": "لغة عرض السعر",
@@ -1254,7 +1254,7 @@
       "owner": "المسؤول",
       "nobody": "لا أحد",
       "detailsTitle": "تفاصيل المشروع",
-      "completedOn": "اكتمل في {date}",
+      "completedOn": "اكتمل في <date></date>",
       "fields": {
         "name": "اسم المشروع",
         "status": "الحالة",
@@ -1299,7 +1299,7 @@
       "noNotes": "لا توجد ملاحظات بعد.",
       "note": "ملاحظة",
       "addNote": "إضافة ملاحظة",
-      "by": "{date} · {name}",
+      "by": "<date></date> · {name}",
       "result": {
         "saved": "تم الحفظ.",
         "invalid": "يرجى مراجعة الحقول المميزة.",
@@ -1329,7 +1329,7 @@
       "add": "أضف إلى القائمة",
       "listTitle": "في القائمة ({count})",
       "empty": "لا يوجد أي موقع في القائمة.",
-      "added": "أُضيف في {date} بواسطة {name}",
+      "added": "أُضيف في <date></date> بواسطة {name}",
       "remove": "إزالة",
       "removeNamed": "إزالة {host} من القائمة",
       "errors": {
@@ -1429,7 +1429,7 @@
     },
     "scored": {
       "title": "الدرجة الإجمالية لـ {site}",
-      "measuredAt": "تم القياس في {date}.",
+      "measuredAt": "تم القياس في <date></date>.",
       "partial": "درجة جزئية: تعذّر قياس بعض الفئات فلم تُحتسب.",
       "notACertificate": "فحص آلي للصفحة الرئيسية في وقت محدد، وليس شهادة أو ضمانًا."
     },

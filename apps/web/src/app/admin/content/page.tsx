@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getFormatter, getTranslations } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
+import { LocalTime } from "@/components/ui";
 import { listContentForAdmin } from "@/modules/content";
 import { requireAdminPage } from "@/modules/identity";
 
@@ -26,7 +27,7 @@ export default async function ContentPage() {
   const actor = await requireAdminPage("content.write");
   const { caseStudies, insights, services } = await listContentForAdmin(actor);
   const t = await getTranslations("admin.content");
-  const format = await getFormatter();
+  const localDay = (value: Date | null) => (value ? <LocalTime iso={value.toISOString()} dateOnly /> : null);
   const linkClass = "font-medium text-blue underline underline-offset-4";
   const titleOf = (translations: { locale: string; title: string }[]) =>
     translations.find((row) => row.locale === "en")?.title ?? translations[0]?.title ?? t("untitled");
@@ -47,7 +48,7 @@ export default async function ContentPage() {
               <Link href={`/admin/content/services/${service.key}`} className={linkClass}>
                 {service.translations.length > 0 ? titleOf(service.translations) : service.key}
               </Link>
-              {service.updatedAt ? <span className="text-slate">{t("updated", { date: format.dateTime(service.updatedAt, { dateStyle: "medium" }) })}</span> : null}
+              {service.updatedAt ? <span className="text-slate">{t.rich("updated", { date: () => localDay(service.updatedAt) })}</span> : null}
             </li>
           ))}
         </ul>

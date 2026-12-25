@@ -893,7 +893,7 @@
         "score": "Score"
       },
       "unclaimed": "Report not requested",
-      "unclaimedUntil": "None: report not requested. Deleted after {date}."
+      "unclaimedUntil": "None: report not requested. Deleted after <date></date>."
     },
     "assessment": {
       "back": "All assessments",
@@ -976,11 +976,11 @@
       "prompt": "Prompt version",
       "usage": "Tokens: {input} in, {output} out, {attempts} attempt(s)",
       "failure": "Why it failed",
-      "edited": "Edited by {name} on {date}",
-      "approved": "Approved by {name} on {date}",
-      "sentAt": "Sent on {date}",
+      "edited": "Edited by {name} on <date></date>",
+      "approved": "Approved by {name} on <date></date>",
+      "sentAt": "Sent on <date></date>",
       "links": "Links",
-      "linkRow": "Created {created}, expires {expires}, {views, plural, =0 {not opened yet} one {opened once} other {opened # times}}",
+      "linkRow": "Created <created></created>, expires <expires></expires>, {views, plural, =0 {not opened yet} one {opened once} other {opened # times}}",
       "revoked": "revoked",
       "noContent": "There is no report text yet.",
       "readOnly": "Only team members who may review reports can change it.",
@@ -1032,7 +1032,7 @@
       "edit": "Edit",
       "untitled": "Untitled",
       "missingLanguage": "{language} missing",
-      "updated": "Updated {date}",
+      "updated": "Updated <date></date>",
       "back": "All content",
       "editCaseStudy": "Edit case study",
       "editInsight": "Edit article",
@@ -1160,8 +1160,8 @@
       "pastValidity": "The validity date has passed. Mark the proposal as expired if the customer did not accept it.",
       "noStatusChange": "No further status changes.",
       "createdBy": "Created by {name}",
-      "sentOn": "Sent on {date}",
-      "decidedOn": "Decided on {date}",
+      "sentOn": "Sent on <date></date>",
+      "decidedOn": "Decided on <date></date>",
       "fields": {
         "title": "Title",
         "locale": "Language of the proposal",
@@ -1254,7 +1254,7 @@
       "owner": "Owner",
       "nobody": "Nobody",
       "detailsTitle": "Project details",
-      "completedOn": "Completed on {date}",
+      "completedOn": "Completed on <date></date>",
       "fields": {
         "name": "Project name",
         "status": "Status",
@@ -1299,7 +1299,7 @@
       "noNotes": "No notes yet.",
       "note": "Note",
       "addNote": "Add note",
-      "by": "{date} · {name}",
+      "by": "<date></date> · {name}",
       "result": {
         "saved": "Saved.",
         "invalid": "Please check the highlighted fields.",
@@ -1329,7 +1329,7 @@
       "add": "Add to the list",
       "listTitle": "On the list ({count})",
       "empty": "No website is on the list.",
-      "added": "Added on {date} by {name}",
+      "added": "Added on <date></date> by {name}",
       "remove": "Remove",
       "removeNamed": "Remove {host} from the list",
       "errors": {
@@ -1429,7 +1429,7 @@
     },
     "scored": {
       "title": "Overall score for {site}",
-      "measuredAt": "Measured on {date}.",
+      "measuredAt": "Measured on <date></date>.",
       "partial": "Partial score: some categories could not be measured and are not included.",
       "notACertificate": "An automated assessment of the homepage at one point in time. Not a certificate or a guarantee."
     },

@@ -1,11 +1,10 @@
 import { useFormatter, useTranslations } from "next-intl";
-import { Alert, Card } from "@/components/ui";
+import { Alert, Card, LocalTime } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/cn";
 import { isFinished } from "../rules";
 import type { PublicAssessment } from "../service";
 import { AutoRefresh } from "./auto-refresh";
-import { MeasuredAt } from "./measured-at";
 import { ReportRequestForm } from "./report-request-form";
 
 const categoryOrder = ["PERFORMANCE", "SEO", "ACCESSIBILITY", "MOBILE", "TECHNICAL_QUALITY"] as const;
@@ -46,6 +45,7 @@ export function AssessmentStatus({ assessment, token, turnstileSiteKey, nonce }:
   const format = useFormatter();
   const finished = isFinished(assessment.status);
   const site = assessment.website.host;
+  const { measuredAt } = assessment;
 
   if (!finished) {
     return (
@@ -113,7 +113,9 @@ export function AssessmentStatus({ assessment, token, turnstileSiteKey, nonce }:
           ) : null}
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <h2 className="text-xl font-bold">{t("scored.title", { site })}</h2>
-            {assessment.measuredAt ? <MeasuredAt iso={assessment.measuredAt.toISOString()} /> : null}
+            {measuredAt ? (
+              <p className="text-sm text-slate">{t.rich("scored.measuredAt", { date: () => <LocalTime iso={measuredAt.toISOString()} length="long" /> })}</p>
+            ) : null}
             {assessment.isPartial ? <p className="text-sm text-slate">{t("scored.partial")}</p> : null}
             <p className="text-sm text-slate">{t("scored.notACertificate")}</p>
           </div>

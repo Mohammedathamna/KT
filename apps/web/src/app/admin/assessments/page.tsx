@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getFormatter, getTranslations } from "next-intl/server";
-import { Button, Select } from "@/components/ui";
+import { getTranslations } from "next-intl/server";
+import { Button, LocalTime, Select } from "@/components/ui";
 import { ASSESSMENTS_PAGE_SIZE, assessmentListQuerySchema, assessmentStatuses, listAssessments } from "@/modules/assessments";
 import { requireAdminPage } from "@/modules/identity";
 
@@ -26,7 +26,6 @@ export default async function AssessmentsPage({ searchParams }: PageProps) {
   const pageCount = Math.max(1, Math.ceil(total / ASSESSMENTS_PAGE_SIZE));
 
   const t = await getTranslations("admin");
-  const format = await getFormatter();
   const pageHref = (target: number) => {
     const search = new URLSearchParams();
     if (query.status) search.set("status", query.status);
@@ -78,7 +77,7 @@ export default async function AssessmentsPage({ searchParams }: PageProps) {
             <tbody>
               {items.map((item) => (
                 <tr key={item.id} className="border-b border-gray-light last:border-0">
-                  <td className="px-4 py-3 whitespace-nowrap">{format.dateTime(item.createdAt, { dateStyle: "medium", timeStyle: "short" })}</td>
+                  <td className="px-4 py-3 whitespace-nowrap"><LocalTime iso={item.createdAt.toISOString()} /></td>
                   <td className="px-4 py-3">
                     <Link href={`/admin/assessments/${item.id}`} dir="ltr" className="font-medium text-blue underline underline-offset-4">
                       {item.website.host}

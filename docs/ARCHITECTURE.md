@@ -213,7 +213,7 @@ Raw tool output (for example the full PageSpeed JSON) is stored in object storag
 2. Web app: Zod validation, rate limit, bot protection, basic URL check.
 3. Web app creates Website and Assessment (status: QUEUED) without an owner, with a deletion date 30 days later.
 4. Web app calls assessment-service POST /v1/assessments.
-5. Visitor sees /assessment/[token] with the live status (a random token; only its hash is stored). The measurement time is shown in the visitor's own time zone; without JavaScript it is shown in UTC and labelled as UTC.
+5. Visitor sees /assessment/[token] with the live status (a random token; only its hash is stored). The measurement time is shown in the visitor's own time zone; without JavaScript it is shown in UTC and labelled as UTC. The admin shows moments the same way (`LocalTime` in `components/ui`); calendar dates without a time, such as a due date, are the same day everywhere and are formatted in UTC.
 6. Assessment service runs the pipeline and sends the signed callback.
 7. Web app stores results and findings (status: SCORED). The visitor sees the scores.
 8. Visitor requests the full report (name, email, optional objective, consent). Web app creates the Lead ("Assessment Completed"), gives it the website and the assessment, notifies the team and queues an AI report job. Without a request, the sweep deletes the assessment after 30 days.

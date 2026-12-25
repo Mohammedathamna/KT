@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getFormatter, getTranslations } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 import { Panel } from "@/components/admin/panel";
+import { LocalTime } from "@/components/ui";
 import { AddOptOutForm, listScanOptOuts, RemoveOptOutForm } from "@/modules/assessments";
 import { hasPermission, requireAdminPage } from "@/modules/identity";
 
@@ -15,7 +16,6 @@ export default async function OptOutsPage() {
   const entries = await listScanOptOuts(actor);
   const canWrite = hasPermission(actor, "assessments.write");
   const t = await getTranslations("admin.optOuts");
-  const format = await getFormatter();
 
   return (
     <div className="flex flex-col gap-6">
@@ -45,7 +45,7 @@ export default async function OptOutsPage() {
                     {entry.host}
                   </span>
                   <span className="text-sm text-slate">
-                    {t("added", { date: format.dateTime(entry.createdAt, { dateStyle: "medium" }), name: entry.createdBy.name })}
+                    {t.rich("added", { date: () => <LocalTime iso={entry.createdAt.toISOString()} dateOnly />, name: entry.createdBy.name })}
                   </span>
                   {entry.note ? <span className="text-sm">{entry.note}</span> : null}
                 </div>

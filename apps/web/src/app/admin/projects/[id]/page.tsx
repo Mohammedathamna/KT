@@ -3,7 +3,7 @@ import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { Detail, Panel } from "@/components/admin/panel";
-import { ArrowBackIcon } from "@/components/ui";
+import { ArrowBackIcon, LocalTime } from "@/components/ui";
 import { hasPermission, listTeamMembers, requireAdminPage } from "@/modules/identity";
 import {
   AddDeliverableForm,
@@ -39,6 +39,7 @@ export default async function ProjectPage({ params }: PageProps) {
   const t = await getTranslations("admin");
   const format = await getFormatter();
   const day = (value: Date) => format.dateTime(value, { dateStyle: "medium", timeZone: "UTC" });
+  const localDay = (value: Date | null) => (value ? <LocalTime iso={value.toISOString()} dateOnly /> : null);
   const leadId = project.organization.convertedFromLeadId;
 
   return (
@@ -80,7 +81,7 @@ export default async function ProjectPage({ params }: PageProps) {
               <Detail label={t("project.owner")}>{project.owner?.name ?? t("project.nobody")}</Detail>
               <Detail label={t("project.fields.startDate")}>{project.startDate ? day(project.startDate) : "—"}</Detail>
               <Detail label={t("project.fields.targetDate")}>{project.targetDate ? day(project.targetDate) : "—"}</Detail>
-              {project.completedAt ? <Detail label={t("projectStatuses.COMPLETED")}>{t("project.completedOn", { date: day(project.completedAt) })}</Detail> : null}
+              {project.completedAt ? <Detail label={t("projectStatuses.COMPLETED")}>{t.rich("project.completedOn", { date: () => localDay(project.completedAt) })}</Detail> : null}
             </dl>
           </Panel>
 
@@ -190,8 +191,8 @@ export default async function ProjectPage({ params }: PageProps) {
               {project.notes.map((note) => (
                 <li key={note.id} className="border-s-2 border-gray-light ps-4">
                   <p className="text-slate">
-                    {t("project.by", {
-                      date: format.dateTime(note.createdAt, { dateStyle: "medium", timeStyle: "short" }),
+                    {t.rich("project.by", {
+                      date: () => <LocalTime iso={note.createdAt.toISOString()} />,
                       name: note.author?.name ?? "—",
                     })}
                   </p>

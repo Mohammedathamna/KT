@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getFormatter, getTranslations } from "next-intl/server";
-import { Button, Select } from "@/components/ui";
+import { getTranslations } from "next-intl/server";
+import { Button, LocalTime, Select } from "@/components/ui";
 import { requireAdminPage } from "@/modules/identity";
 import { listReports, REPORTS_PAGE_SIZE, reportListQuerySchema } from "@/modules/reports";
 
@@ -27,7 +27,6 @@ export default async function ReportsPage({ searchParams }: PageProps) {
   const { items, total } = await listReports(actor, query);
   const pageCount = Math.max(1, Math.ceil(total / REPORTS_PAGE_SIZE));
   const t = await getTranslations("admin");
-  const format = await getFormatter();
   const pageHref = (target: number) => `/admin/reports?${new URLSearchParams({ ...(query.status ? { status: query.status } : {}), page: String(target) })}`;
 
   return (
@@ -68,7 +67,7 @@ export default async function ReportsPage({ searchParams }: PageProps) {
             <tbody>
               {items.map((item) => (
                 <tr key={item.id} className="border-b border-gray-light last:border-0">
-                  <td className="px-4 py-3 whitespace-nowrap">{format.dateTime(item.createdAt, { dateStyle: "medium", timeStyle: "short" })}</td>
+                  <td className="px-4 py-3 whitespace-nowrap"><LocalTime iso={item.createdAt.toISOString()} /></td>
                   <td className="px-4 py-3">
                     <Link href={`/admin/reports/${item.id}`} dir="ltr" className="font-medium text-blue underline underline-offset-4">
                       {item.assessment.website.host}

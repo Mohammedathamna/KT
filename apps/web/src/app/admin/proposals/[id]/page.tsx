@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getFormatter, getTranslations } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { Panel } from "@/components/admin/panel";
-import { Alert, ArrowBackIcon, PrintButton } from "@/components/ui";
+import { Alert, ArrowBackIcon, LocalTime, PrintButton } from "@/components/ui";
 import {
   amountInputValue,
   getProposal,
@@ -36,11 +36,10 @@ export default async function ProposalPage({ params }: PageProps) {
 
   const canWrite = hasPermission(actor, "crm.write");
   const t = await getTranslations("admin");
-  const format = await getFormatter();
   const scope = readScope(proposal.scope);
   const editable = isProposalEditable(proposal.status);
   const next = nextProposalStatuses(proposal.status);
-  const day = (value: Date) => format.dateTime(value, { dateStyle: "long", timeZone: "UTC" });
+  const localDay = (value: Date | null) => (value ? <LocalTime iso={value.toISOString()} length="long" dateOnly /> : null);
   const preparedFor = proposal.lead.businessName ?? proposal.lead.contacts[0]?.name ?? null;
 
   return (
@@ -59,8 +58,8 @@ export default async function ProposalPage({ params }: PageProps) {
         </div>
         <p className="flex flex-wrap gap-x-4 text-sm text-navy">
           {proposal.createdBy ? <span>{t("proposal.createdBy", { name: proposal.createdBy.name })}</span> : null}
-          {proposal.sentAt ? <span>{t("proposal.sentOn", { date: day(proposal.sentAt) })}</span> : null}
-          {proposal.decidedAt ? <span>{t("proposal.decidedOn", { date: day(proposal.decidedAt) })}</span> : null}
+          {proposal.sentAt ? <span>{t.rich("proposal.sentOn", { date: () => localDay(proposal.sentAt) })}</span> : null}
+          {proposal.decidedAt ? <span>{t.rich("proposal.decidedOn", { date: () => localDay(proposal.decidedAt) })}</span> : null}
         </p>
         {isPastValidity(proposal.status, proposal.validUntil, new Date()) ? <Alert tone="error">{t("proposal.pastValidity")}</Alert> : null}
 

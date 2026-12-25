@@ -201,6 +201,23 @@ test("a contact form submission appears in the admin and status changes are reco
   await expect(plainPage.locator("main time")).toContainText("UTC");
   await withoutScript.close();
 
+  // The admin shows moments in the reader's time zone too, on the list and on the detail page, in both languages.
+  const session = await admin.context().storageState();
+  for (const [timezoneId, locale] of [["Asia/Tokyo", "en"], ["America/New_York", "ar"]] as const) {
+    const context = await browser.newContext({ timezoneId, storageState: session });
+    await context.addCookies([{ name: "NEXT_LOCALE", value: locale, url: new URL(admin.url()).origin }]);
+    const reader = await context.newPage();
+    for (const path of ["/admin/assessments", `/admin/assessments/${assessmentId}`]) {
+      await reader.goto(path);
+      const moment = reader.locator("main time").first();
+      const iso = (await moment.getAttribute("datetime")) ?? "";
+      const local = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", timeZone: timezoneId }).format(new Date(iso));
+      await expect(moment).toHaveText(new RegExp(`^${local.replace(/\s/g, "\\s")}$`));
+      await expect(reader.locator("main")).not.toContainText("UTC");
+    }
+    await context.close();
+  }
+
   // 4c. Reports are listed for review (CI runs no worker, so this one may not be written yet).
   await admin.goto("/admin/reports");
   await expect(admin.getByRole("heading", { level: 1, name: "Reports" })).toBeVisible();

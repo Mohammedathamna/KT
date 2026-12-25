@@ -17,6 +17,7 @@ export {
   PhoneIcon,
 } from "./icons";
 export { Input } from "./input";
+export { LocalTime } from "./local-time";
 export { Select } from "./select";
 export { SkipLink } from "./skip-link";
 export { Textarea } from "./textarea";

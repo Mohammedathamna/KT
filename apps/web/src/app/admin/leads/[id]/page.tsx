@@ -4,7 +4,7 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { Detail, Panel } from "@/components/admin/panel";
-import { ArrowBackIcon } from "@/components/ui";
+import { ArrowBackIcon, LocalTime } from "@/components/ui";
 import { getLeadAssessments } from "@/modules/assessments";
 import {
   amountMajor,
@@ -87,8 +87,8 @@ export default async function LeadPage({ params }: PageProps) {
               </Detail>
               <Detail label={t("lead.country")}>{lead.country ?? notGiven}</Detail>
               <Detail label={t("lead.language")}>{t(`lead.languages.${lead.locale}`)}</Detail>
-              <Detail label={t("lead.received")}>{format.dateTime(lead.createdAt, { dateStyle: "long", timeStyle: "short" })}</Detail>
-              <Detail label={t("lead.consent")}>{format.dateTime(lead.consentAt, { dateStyle: "long", timeStyle: "short" })}</Detail>
+              <Detail label={t("lead.received")}><LocalTime iso={lead.createdAt.toISOString()} length="long" /></Detail>
+              <Detail label={t("lead.consent")}><LocalTime iso={lead.consentAt.toISOString()} length="long" /></Detail>
             </dl>
           </Panel>
 
@@ -107,7 +107,7 @@ export default async function LeadPage({ params }: PageProps) {
                     <span>
                       {t(`assessmentStatuses.${assessment.status}`)}
                       {assessment.overallScore !== null ? <span className="ms-2 font-semibold tabular-nums">{assessment.overallScore}</span> : null}
-                      <span className="ms-2 text-slate">{format.dateTime(assessment.createdAt, { dateStyle: "medium" })}</span>
+                      <span className="ms-2 text-slate"><LocalTime iso={assessment.createdAt.toISOString()} dateOnly /></span>
                     </span>
                   </li>
                 ))}
@@ -191,7 +191,6 @@ export default async function LeadPage({ params }: PageProps) {
             <ol className="flex flex-col gap-4 text-sm">
               {lead.activities.map((activity) => {
                 const meta = (activity.metadata ?? {}) as Record<string, string | undefined>;
-                const when = format.dateTime(activity.occurredAt, { dateStyle: "medium", timeStyle: "short" });
                 const who = activity.author ? t("lead.activity.by", { name: activity.author.name }) : t("lead.activity.system");
                 let text: ReactNode;
                 if (activity.type === "STATUS_CHANGE" && meta.from && meta.to) {
@@ -220,7 +219,7 @@ export default async function LeadPage({ params }: PageProps) {
                 return (
                   <li key={activity.id} className="border-s-2 border-gray-light ps-4">
                     <p className="text-slate">
-                      <time dateTime={activity.occurredAt.toISOString()}>{when}</time> · {who}
+                      <LocalTime iso={activity.occurredAt.toISOString()} /> · {who}
                     </p>
                     <div className="mt-1">{text}</div>
                   </li>

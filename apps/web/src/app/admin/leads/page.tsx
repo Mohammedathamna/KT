@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
-import { Button, Input, Select } from "@/components/ui";
+import { Button, Input, LocalTime, Select } from "@/components/ui";
 import { isFollowUpOverdue, leadListQuerySchema, leadStatuses, listLeads } from "@/modules/crm";
 import { requireAdminPage } from "@/modules/identity";
 
@@ -79,7 +79,7 @@ export default async function LeadsPage({ searchParams }: PageProps) {
                 return (
                   <tr key={lead.id} className="border-b border-gray-light last:border-0">
                     <td className="px-4 py-3 whitespace-nowrap">
-                      {format.dateTime(lead.createdAt, { dateStyle: "medium", timeStyle: "short" })}
+                      <LocalTime iso={lead.createdAt.toISOString()} />
                     </td>
                     <td className="px-4 py-3">
                       <Link href={`/admin/leads/${lead.id}`} className="font-medium text-blue underline underline-offset-4">

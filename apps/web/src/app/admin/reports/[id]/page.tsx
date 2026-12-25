@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getFormatter, getTranslations } from "next-intl/server";
+import { getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
-import { Alert, ArrowBackIcon } from "@/components/ui";
+import { Alert, ArrowBackIcon, LocalTime } from "@/components/ui";
 import { hasPermission, requireAdminPage } from "@/modules/identity";
 import { getReportForReview, ReportActionsPanel, ReportEditForm, ReportView } from "@/modules/reports";
 
@@ -35,8 +35,7 @@ export default async function ReportReviewPage({ params }: PageProps) {
 
   const canReview = hasPermission(actor, "reports.review");
   const t = await getTranslations("admin");
-  const format = await getFormatter();
-  const when = (date: Date) => format.dateTime(date, { dateStyle: "medium", timeStyle: "short" });
+  const when = (date: Date | null) => (date ? <LocalTime iso={date.toISOString()} /> : null);
   const usage = report.usage as { inputTokens?: number; outputTokens?: number; attempts?: number };
   const now = new Date();
   const activeLink = report.shareLinks.some((link) => !link.revokedAt && link.expiresAt > now);
@@ -92,9 +91,9 @@ export default async function ReportReviewPage({ params }: PageProps) {
                 </div>
               ) : null}
               <dd>{t("report.usage", { input: usage.inputTokens ?? 0, output: usage.outputTokens ?? 0, attempts: usage.attempts ?? 0 })}</dd>
-              {report.editedAt && report.editedBy ? <dd>{t("report.edited", { name: report.editedBy.name, date: when(report.editedAt) })}</dd> : null}
-              {report.approvedAt && report.approvedBy ? <dd>{t("report.approved", { name: report.approvedBy.name, date: when(report.approvedAt) })}</dd> : null}
-              {report.sentAt ? <dd>{t("report.sentAt", { date: when(report.sentAt) })}</dd> : null}
+              {report.editedAt && report.editedBy ? <dd>{t.rich("report.edited", { name: report.editedBy.name, date: () => when(report.editedAt) })}</dd> : null}
+              {report.approvedAt && report.approvedBy ? <dd>{t.rich("report.approved", { name: report.approvedBy.name, date: () => when(report.approvedAt) })}</dd> : null}
+              {report.sentAt ? <dd>{t.rich("report.sentAt", { date: () => when(report.sentAt) })}</dd> : null}
             </dl>
             {report.status === "FAILED" && report.failureReason ? (
               <Alert tone="error">
@@ -123,7 +122,7 @@ export default async function ReportReviewPage({ params }: PageProps) {
               <ul className="flex flex-col gap-1 text-sm">
                 {report.shareLinks.map((link) => (
                   <li key={link.id}>
-                    {t("report.linkRow", { created: when(link.createdAt), expires: when(link.expiresAt), views: link.viewCount })}
+                    {t.rich("report.linkRow", { created: () => when(link.createdAt), expires: () => when(link.expiresAt), views: link.viewCount })}
                     {link.revokedAt ? <span className="ms-2 font-semibold">({t("report.revoked")})</span> : null}
                   </li>
                 ))}

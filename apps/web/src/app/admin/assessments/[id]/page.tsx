@@ -3,7 +3,7 @@ import Link from "next/link";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
-import { ArrowBackIcon } from "@/components/ui";
+import { ArrowBackIcon, LocalTime } from "@/components/ui";
 import { findingCategories, getAssessmentDetail } from "@/modules/assessments";
 import { requireAdminPage } from "@/modules/identity";
 
@@ -46,12 +46,13 @@ export default async function AssessmentPage({ params }: PageProps) {
 
   const t = await getTranslations("admin");
   const format = await getFormatter();
+  const localDay = (value: Date | null) => (value ? <LocalTime iso={value.toISOString()} dateOnly /> : null);
   const locale = (await getLocale()) === "ar" ? "ar" : "en";
   const pick = (value: unknown) => {
     const text = (value ?? {}) as Bilingual;
     return text[locale] ?? text.en ?? "";
   };
-  const when = (date: Date | null) => (date ? format.dateTime(date, { dateStyle: "medium", timeStyle: "short" }) : "—");
+  const when = (date: Date | null) => (date ? <LocalTime iso={date.toISOString()} /> : "—");
   const limitations = assessment.limitations as { checked?: string[]; unavailable?: string[]; notes?: string[] };
   const signals = assessment.signals as Record<string, unknown>;
 
@@ -128,7 +129,7 @@ export default async function AssessmentPage({ params }: PageProps) {
                     {assessment.lead.businessName ?? t("assessment.openLead")}
                   </Link>
                 ) : assessment.expiresAt ? (
-                  t("assessments.unclaimedUntil", { date: format.dateTime(assessment.expiresAt, { dateStyle: "medium" }) })
+                  t.rich("assessments.unclaimedUntil", { date: () => localDay(assessment.expiresAt) })
                 ) : (
                   "—"
                 )}
