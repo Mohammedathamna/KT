@@ -127,6 +127,8 @@ export default async function AssessmentPage({ params }: PageProps) {
                   <Link href={`/admin/leads/${assessment.lead.id}`} className="text-blue underline underline-offset-4">
                     {assessment.lead.businessName ?? t("assessment.openLead")}
                   </Link>
+                ) : assessment.expiresAt ? (
+                  t("assessments.unclaimedUntil", { date: format.dateTime(assessment.expiresAt, { dateStyle: "medium" }) })
                 ) : (
                   "—"
                 )}

@@ -3,7 +3,7 @@ import { getDb } from "@/lib/db";
 import type { RequestContext } from "@/lib/request-context";
 import { recordAudit } from "@/modules/audit";
 import { ASSESSMENTS_PAGE_SIZE } from "./rules";
-import type { AssessmentFormInput, AssessmentListQuery, AssessmentResult } from "./schemas";
+import type { AssessmentFormInput, AssessmentListQuery, AssessmentResult, ReportRequestInput } from "./schemas";
 
 /**
  * Database access for the assessments module (docs/DATABASE.md 4.3). A change and its
@@ -51,60 +51,114 @@ interface NewAssessment {
   host: string;
   accessTokenHash: string;
   reuse: ReusableAssessment | null;
-  context: RequestContext;
+  expiresAt: Date;
 }
 
-/** Creates the lead, its contact, the website and the assessment from the public form. */
-export async function createPublicAssessment({ input, normalizedUrl, host, accessTokenHash, reuse, context }: NewAssessment) {
+/**
+ * Creates the website and the assessment from the public form. They have no owner until the
+ * visitor asks for the report (decision 0017), so the audit entry carries no IP address.
+ */
+export async function createPublicAssessment({ input, normalizedUrl, host, accessTokenHash, reuse, expiresAt }: NewAssessment) {
   return getDb().$transaction(async (tx) => {
-    const lead = await tx.lead.create({
-      data: {
-        source: "ASSESSMENT_FORM",
-        status: reuse ? "ASSESSMENT_COMPLETED" : "ASSESSMENT_PENDING",
-        businessType: input.businessType,
-        country: input.country,
-        locale: input.locale,
-        objective: input.objective ?? null,
-        consentAt: new Date(),
-        contacts: { create: { name: input.name, email: input.email, isPrimary: true } },
-        activities: { create: { type: "SYSTEM", body: "", metadata: { event: "created", source: "ASSESSMENT_FORM" } } },
-      },
-      select: { id: true, source: true, businessType: true, locale: true },
-    });
     const website = await tx.website.create({
-      data: { leadId: lead.id, inputUrl: input.url, normalizedUrl, host },
+      data: { inputUrl: input.url, normalizedUrl, host },
       select: { id: true },
     });
     const assessment = await tx.assessment.create({
       data: {
         websiteId: website.id,
-        leadId: lead.id,
         locale: input.reportLocale,
+        businessType: input.businessType,
+        country: input.country,
         accessTokenHash,
+        expiresAt,
         ...(reuse ? reusedFields(reuse) : {}),
       },
       select: { id: true, status: true },
     });
-    await recordAudit(
-      { actorId: null, action: "lead.created", targetType: "Lead", targetId: lead.id, metadata: { source: "ASSESSMENT_FORM" }, context },
-      tx,
-    );
     await recordAudit(
       {
         actorId: null,
         action: "assessment.requested",
         targetType: "Assessment",
         targetId: assessment.id,
-        metadata: { leadId: lead.id, host, ...(reuse ? { reusedFromId: reuse.id } : {}) },
-        context,
+        metadata: { host, ...(reuse ? { reusedFromId: reuse.id } : {}) },
       },
       tx,
     );
-    return { lead, assessment };
+    return assessment;
   });
 }
 
-/** A copy of a recent result for a new lead: each lead keeps its own rows (data isolation). */
+/** Where a scan can be claimed: a stored result that nobody asked the report of, not yet expired. */
+const claimable = (accessTokenHash: string, now: Date) =>
+  ({ accessTokenHash, status: "SCORED", leadId: null, organizationId: null, expiresAt: { gt: now } }) satisfies Prisma.AssessmentWhereInput;
+
+/**
+ * The visitor asks for the report: creates the lead and its contact and gives it the scan.
+ * Null when there is nothing to claim (unknown, unfinished, expired or already claimed). The
+ * scan is claimed first, so of two requests at the same moment only one creates a lead.
+ */
+export async function claimAssessment(accessTokenHash: string, input: ReportRequestInput, now: Date, context: RequestContext) {
+  return getDb().$transaction(async (tx) => {
+    const [locked] = await tx.$queryRaw<{ id: string }[]>`SELECT "id"::text FROM "Assessment" WHERE "accessTokenHash" = ${accessTokenHash} FOR UPDATE`;
+    if (!locked) return null;
+    const assessment = await tx.assessment.findFirst({
+      where: claimable(accessTokenHash, now),
+      select: { id: true, websiteId: true, businessType: true, country: true },
+    });
+    if (!assessment) return null;
+
+    const lead = await tx.lead.create({
+      data: {
+        source: "ASSESSMENT_FORM",
+        status: "ASSESSMENT_COMPLETED",
+        businessType: assessment.businessType ?? "OTHER",
+        country: assessment.country,
+        locale: input.locale,
+        objective: input.objective ?? null,
+        consentAt: now,
+        contacts: { create: { name: input.name, email: input.email, isPrimary: true } },
+        activities: { create: { type: "SYSTEM", body: "", metadata: { event: "created", source: "ASSESSMENT_FORM" } } },
+      },
+      select: { id: true, source: true, businessType: true, locale: true },
+    });
+    await tx.assessment.update({ where: { id: assessment.id }, data: { leadId: lead.id, expiresAt: null } });
+    await tx.website.update({ where: { id: assessment.websiteId }, data: { leadId: lead.id } });
+    await recordAudit(
+      { actorId: null, action: "lead.created", targetType: "Lead", targetId: lead.id, metadata: { source: "ASSESSMENT_FORM" }, context },
+      tx,
+    );
+    await recordAudit(
+      { actorId: null, action: "assessment.report_requested", targetType: "Assessment", targetId: assessment.id, metadata: { leadId: lead.id }, context },
+      tx,
+    );
+    return { lead, assessmentId: assessment.id };
+  });
+}
+
+/**
+ * Deletes scans whose visitor never asked for the report, with their scores and findings
+ * (cascade from the website). Returns how many were deleted.
+ */
+export async function deleteExpiredUnclaimed(now: Date, take = 100): Promise<number> {
+  return getDb().$transaction(async (tx) => {
+    const expired = await tx.assessment.findMany({
+      where: { expiresAt: { lte: now }, leadId: null, organizationId: null },
+      orderBy: { expiresAt: "asc" },
+      take,
+      select: { websiteId: true },
+    });
+    if (expired.length === 0) return 0;
+    const { count } = await tx.website.deleteMany({
+      where: { id: { in: expired.map((item) => item.websiteId) }, leadId: null, organizationId: null },
+    });
+    await recordAudit({ actorId: null, action: "assessment.unclaimed_deleted", targetType: "Assessment", targetId: null, metadata: { count } }, tx);
+    return count;
+  });
+}
+
+/** A copy of a recent result: each visitor (later each lead) keeps its own rows (data isolation). */
 function reusedFields(reuse: ReusableAssessment) {
   return {
     status: "SCORED" as const,
@@ -136,10 +190,12 @@ export async function markSubmitted(assessmentId: string) {
 }
 
 /** The visitor's status page. No lead, contact, signal or finding fields (findings stay in the admin until reports, M5). */
-export function findPublicAssessment(accessTokenHash: string) {
-  return getDb().assessment.findUnique({
-    where: { accessTokenHash },
+export async function findPublicAssessment(accessTokenHash: string, now: Date) {
+  const found = await getDb().assessment.findFirst({
+    where: { accessTokenHash, OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] },
     select: {
+      leadId: true,
+      organizationId: true,
       id: true,
       status: true,
       locale: true,
@@ -153,23 +209,32 @@ export function findPublicAssessment(accessTokenHash: string) {
       categories: { select: { category: true, score: true, status: true, weight: true } },
     },
   });
+  if (!found) return null;
+  const { leadId, organizationId, ...assessment } = found;
+  return { ...assessment, reportRequested: leadId !== null || organizationId !== null };
 }
 
 export type StoreOutcome = "stored" | "duplicate" | "not-found";
+export interface StoredResult {
+  outcome: StoreOutcome;
+  /** Somebody already asked for the report: it can be written as soon as the result is stored. */
+  reportRequested: boolean;
+}
 
 /**
  * Stores a result from the assessment service. Idempotent: once a result is stored, later
  * deliveries (retries of the same callback, or the polling fallback) change nothing.
  */
-export async function storeResult(result: AssessmentResult): Promise<StoreOutcome> {
+export async function storeResult(result: AssessmentResult): Promise<StoredResult> {
   return getDb().$transaction(async (tx) => {
     const current = await tx.assessment.findUnique({
       where: { id: result.assessment_id },
-      select: { id: true, status: true, resultAttempt: true, leadId: true },
+      select: { id: true, status: true, resultAttempt: true, leadId: true, organizationId: true },
     });
-    if (!current) return "not-found";
+    if (!current) return { outcome: "not-found", reportRequested: false };
+    const reportRequested = current.leadId !== null || current.organizationId !== null;
     if (current.resultAttempt !== null || ["FAILED", "CANCELLED", "SCORED", "REPORTING", "COMPLETED"].includes(current.status)) {
-      return "duplicate";
+      return { outcome: "duplicate", reportRequested };
     }
 
     const scored = result.status === "SCORED";
@@ -223,7 +288,7 @@ export async function storeResult(result: AssessmentResult): Promise<StoreOutcom
       },
       tx,
     );
-    return "stored";
+    return { outcome: "stored", reportRequested };
   });
 }
 
@@ -328,6 +393,7 @@ export async function findAssessments(query: AssessmentListQuery) {
         failureCode: true,
         createdAt: true,
         reusedFromId: true,
+        expiresAt: true,
         website: { select: { host: true } },
         lead: { select: { id: true, businessName: true, contacts: { where: { isPrimary: true }, select: { name: true }, take: 1 } } },
       },
@@ -359,6 +425,7 @@ export function findAssessmentDetail(assessmentId: string) {
       signals: true,
       hostingCountry: true,
       reusedFromId: true,
+      expiresAt: true,
       website: { select: { inputUrl: true, normalizedUrl: true, host: true } },
       lead: { select: { id: true, businessName: true, status: true } },
       categories: { select: { category: true, score: true, weight: true, status: true } },
@@ -366,7 +433,8 @@ export function findAssessmentDetail(assessmentId: string) {
         select: { id: true, category: true, code: true, severity: true, title: true, description: true, evidence: true, source: true },
         orderBy: [{ category: "asc" }, { severity: "asc" }, { code: "asc" }],
       },
-      artifacts: { select: { kind: true, sizeBytes: true, expiresAt: true } },
+      // The assessment service deletes the files after this date.
+      artifacts: { where: { expiresAt: { gt: new Date() } }, select: { kind: true, sizeBytes: true, expiresAt: true } },
       report: { select: { id: true, status: true } },
     },
   });

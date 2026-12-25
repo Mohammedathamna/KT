@@ -26,10 +26,10 @@ There are three kinds of data:
 | Kind | Owner | Examples | Who can access |
 |---|---|---|---|
 | Platform data | Keep Track (no organization) | Services, case studies, insights, leads, proposals, audit log | Platform roles only (content is also public when published) |
-| Pre-customer data | A Lead | Websites and assessments requested from the public form | Platform roles; the visitor through the report token |
+| Pre-customer data | A Lead, once the visitor requests the report; until then nobody (deleted after 30 days, decision 0017) | Websites and assessments requested from the public form | Platform roles; the visitor through the report token |
 | Customer data | An Organization | Websites, assessments, reports, projects after conversion | Platform roles and that organization's members |
 
-`Website` and `Assessment` have both `leadId` and `organizationId`. A database check constraint requires **at least one** to be set. When a lead becomes a customer, `organizationId` is filled in and `leadId` is kept for history.
+`Website` and `Assessment` have both `leadId` and `organizationId`. A check constraint on `Assessment` requires **at least one** to be set, or else `expiresAt`: a scan whose visitor has not requested the report has no owner and is deleted after 30 days, together with its website (decision 0017). When a lead becomes a customer, `organizationId` is filled in and `leadId` is kept for history.
 
 Organization isolation is enforced in two places:
 1. **Repositories:** every query on customer data takes an access context and adds `organizationId` automatically (a Prisma client extension). A repository function without a context cannot be called from portal code.
@@ -124,7 +124,7 @@ Only the main fields are listed. Types follow Prisma.
 |---|---|---|
 | id | uuid | |
 | leadId | uuid nullable | |
-| organizationId | uuid nullable | check: leadId or organizationId is set |
+| organizationId | uuid nullable | both empty only while its assessment is unclaimed |
 | inputUrl | string | as typed by the user |
 | normalizedUrl | string | scheme + lowercase host + path |
 | host | string | indexed |
@@ -154,6 +154,8 @@ Created in M4 (decision 0012, migration `20261214120000_websites_and_assessments
 | signals | json | engine signals: PageSpeed latency and errors, lab and field LCP |
 | hostingCountry | char(2) nullable | from DB-IP Lite; a signal, not shown to visitors |
 | resultAttempt | int nullable | callback attempt stored; a repeated delivery changes nothing |
+| businessType / country | nullable | from the public form; copied to the lead when the report is requested |
+| expiresAt | datetime nullable | set exactly while leadId and organizationId are both empty (check); deleted after this date |
 | reusedFromId | uuid nullable | set when a public result for the same address within 24 hours was copied |
 | queuedAt / submittedAt / lastPolledAt | datetime | submittedAt null: the worker sends the job again; lastPolledAt: fallback polling |
 
@@ -290,8 +292,8 @@ In the first release the CRM (Lead, Contact, Activity, Proposal) belongs to Keep
 
 | Data | Retention |
 |---|---|
-| Raw assessment output (object storage) | 90 days |
-| Assessments, findings, reports | Kept while the lead or customer relationship exists |
+| Raw assessment output (object storage) | 90 days (`ARTIFACT_RETENTION_DAYS`); the assessment worker deletes older files daily |
+| Assessments, findings, reports | Kept while the lead or customer relationship exists; 30 days when nobody requested the report (decision 0017) |
 | Leads with status LOST and no activity | Anonymized after 24 months |
 | Audit log | 3 years |
 | Sessions | Until expiry, removed daily |

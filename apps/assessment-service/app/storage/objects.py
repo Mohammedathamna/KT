@@ -1,7 +1,7 @@
 """Raw output storage in S3-compatible object storage (decision 0012, item 7).
 
-Only one operation is needed (put an object), so the request is signed here with AWS
-Signature Version 4 instead of adding a full SDK. It talks only to `s3_endpoint` from the
+Only a few operations are needed (put, list and delete), so requests are signed here with
+AWS Signature Version 4 instead of adding a full SDK. It talks only to `s3_endpoint` from the
 settings (path-style URLs), never to an address from a user.
 """
 
@@ -11,12 +11,15 @@ import hmac
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from urllib.parse import quote, urlsplit
+from xml.etree import ElementTree
 
 import httpx2
 
 from app.settings import Settings
 
 TIMEOUT_SECONDS = 20.0
+RAW_OUTPUT_PREFIX = "assessments/"
+"""Every raw output key starts with this; the cleanup never looks at anything else."""
 
 
 class StorageError(Exception):
@@ -86,8 +89,50 @@ class ObjectStorage:
             expires_at=moment + self._retention,
         )
 
+    async def delete_expired(self, *, now: datetime | None = None, limit: int = 1000) -> int:
+        """Deletes raw output older than the retention period, at most `limit` files in one
+        run. Returns how many were deleted. The age is the storage's own upload time."""
+        moment = now or datetime.now(UTC)
+        async with httpx2.AsyncClient(
+            transport=self._transport, timeout=TIMEOUT_SECONDS, trust_env=False
+        ) as client:
+            keys = await self._keys_older_than(client, moment - self._retention, moment, limit)
+            for key in keys:
+                headers = self._signed_headers("DELETE", key, b"", moment, {})
+                await _send(client, "DELETE", self._url(key), headers, allowed=(404,))
+        return len(keys)
+
+    async def _keys_older_than(
+        self, client: httpx2.AsyncClient, cutoff: datetime, moment: datetime, limit: int
+    ) -> list[str]:
+        keys: list[str] = []
+        token: str | None = None
+        while True:
+            query = {"list-type": "2", "prefix": RAW_OUTPUT_PREFIX}
+            if token:
+                query["continuation-token"] = token
+            headers = self._signed_headers("GET", None, b"", moment, {}, query)
+            response = await _send(client, "GET", f"{self._url(None)}?{_encode_query(query)}", headers)
+            page, token = _parse_listing(response.content)
+            for key, modified in page:
+                if modified < cutoff and key.startswith(RAW_OUTPUT_PREFIX):
+                    keys.append(key)
+                    if len(keys) >= limit:
+                        return keys
+            if token is None:
+                return keys
+
+    def _url(self, key: str | None) -> str:
+        return f"{self._endpoint}/{self._bucket}" + (f"/{_encode_key(key)}" if key else "")
+
     def _signed_headers(
-        self, method: str, key: str | None, body: bytes, moment: datetime, extra: dict[str, str]
+        self,
+        method: str,
+        key: str | None,
+        body: bytes,
+        moment: datetime,
+        extra: dict[str, str],
+        query: dict[str, str] | None = None,
     ) -> dict[str, str]:
         amz_date = moment.strftime("%Y%m%dT%H%M%SZ")
         date = moment.strftime("%Y%m%d")
@@ -105,7 +150,7 @@ class ObjectStorage:
             [
                 method,
                 f"{_path_prefix(self._endpoint)}/{self._bucket}" + (f"/{_encode_key(key)}" if key else ""),
-                "",
+                _encode_query(query or {}),
                 canonical_headers,
                 ";".join(signed_names),
                 payload_hash,
@@ -133,6 +178,39 @@ def _hmac(key: bytes, message: str) -> bytes:
 
 def _encode_key(key: str) -> str:
     return quote(key, safe="/-_.~")
+
+
+def _encode_query(query: dict[str, str]) -> str:
+    """The canonical query string of Signature Version 4: sorted, everything reserved encoded."""
+    return "&".join(f"{quote(k, safe='-_.~')}={quote(v, safe='-_.~')}" for k, v in sorted(query.items()))
+
+
+async def _send(
+    client: httpx2.AsyncClient, method: str, url: str, headers: dict[str, str], allowed: tuple[int, ...] = ()
+) -> httpx2.Response:
+    try:
+        response = await client.request(method, url, headers=headers)
+    except httpx2.HTTPError as error:
+        raise StorageError(f"storage unreachable: {type(error).__name__}") from error
+    if response.status_code >= 300 and response.status_code not in allowed:
+        raise StorageError(f"storage refused {method}: HTTP {response.status_code}")
+    return response
+
+
+def _parse_listing(xml: bytes) -> tuple[list[tuple[str, datetime]], str | None]:
+    """Keys with their upload time, and the token of the next page (ListObjectsV2)."""
+    if b"<!DOCTYPE" in xml:  # A listing never has one; entity attacks need it.
+        raise StorageError("storage returned an unreadable listing")
+    try:
+        root = ElementTree.fromstring(xml)  # noqa: S314  # own storage, and no DTD (checked above)
+        objects = [
+            (item.findtext("{*}Key", ""), datetime.fromisoformat(item.findtext("{*}LastModified", "")))
+            for item in root.findall("{*}Contents")
+        ]
+    except (ElementTree.ParseError, ValueError) as error:
+        raise StorageError("storage returned an unreadable listing") from error
+    truncated = root.findtext("{*}IsTruncated") == "true"
+    return objects, (root.findtext("{*}NextContinuationToken") or None) if truncated else None
 
 
 def _path_prefix(endpoint: str) -> str:

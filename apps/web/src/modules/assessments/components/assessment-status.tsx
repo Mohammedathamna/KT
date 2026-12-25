@@ -1,9 +1,12 @@
 import { useFormatter, useTranslations } from "next-intl";
 import { Alert, Card } from "@/components/ui";
+import { Link } from "@/i18n/navigation";
 import { cn } from "@/lib/cn";
 import { isFinished } from "../rules";
 import type { PublicAssessment } from "../service";
 import { AutoRefresh } from "./auto-refresh";
+import { MeasuredAt } from "./measured-at";
+import { ReportRequestForm } from "./report-request-form";
 
 const categoryOrder = ["PERFORMANCE", "SEO", "ACCESSIBILITY", "MOBILE", "TECHNICAL_QUALITY"] as const;
 const knownChecks = ["pagespeed", "html", "links", "technology", "security_headers"] as const;
@@ -26,11 +29,19 @@ const bandClasses = {
   poor: "border-error",
 } as const;
 
+interface AssessmentStatusProps {
+  assessment: PublicAssessment;
+  /** The visitor's access token, from the page's address. */
+  token: string;
+  turnstileSiteKey?: string | undefined;
+  nonce?: string | undefined;
+}
+
 /**
- * The visitor's status and results page content: live status, then the scores and what was
- * and was not checked. Findings and the AI report come later (M5).
+ * The visitor's status and results page content: live status, then the scores, what was and
+ * was not checked, and the request for the full report (decision 0017).
  */
-export function AssessmentStatus({ assessment }: { assessment: PublicAssessment }) {
+export function AssessmentStatus({ assessment, token, turnstileSiteKey, nonce }: AssessmentStatusProps) {
   const t = useTranslations("assessmentStatus");
   const format = useFormatter();
   const finished = isFinished(assessment.status);
@@ -56,7 +67,20 @@ export function AssessmentStatus({ assessment }: { assessment: PublicAssessment 
       <Alert tone="error">
         <p className="font-bold">{t("failed.title", { site })}</p>
         <p className="mt-1">{t(`failed.reasons.${reason}`)}</p>
-        <p className="mt-1">{t("failed.next")}</p>
+        <p className="mt-1">
+          {t.rich("failed.next", {
+            retry: (chunks) => (
+              <Link href="/assessment" className="font-medium text-blue underline underline-offset-4">
+                {chunks}
+              </Link>
+            ),
+            contact: (chunks) => (
+              <Link href="/contact" className="font-medium text-blue underline underline-offset-4">
+                {chunks}
+              </Link>
+            ),
+          })}
+        </p>
       </Alert>
     );
   }
@@ -89,9 +113,7 @@ export function AssessmentStatus({ assessment }: { assessment: PublicAssessment 
           ) : null}
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <h2 className="text-xl font-bold">{t("scored.title", { site })}</h2>
-            {assessment.measuredAt ? (
-              <p className="text-sm text-slate">{t("scored.measuredAt", { date: format.dateTime(assessment.measuredAt, { dateStyle: "long", timeStyle: "short" }) })}</p>
-            ) : null}
+            {assessment.measuredAt ? <MeasuredAt iso={assessment.measuredAt.toISOString()} /> : null}
             {assessment.isPartial ? <p className="text-sm text-slate">{t("scored.partial")}</p> : null}
             <p className="text-sm text-slate">{t("scored.notACertificate")}</p>
           </div>
@@ -147,10 +169,25 @@ export function AssessmentStatus({ assessment }: { assessment: PublicAssessment 
         <p className="text-sm text-slate">{t("limitations.always")}</p>
       </Card>
 
-      <Alert tone="info">
-        <p className="font-bold">{t("reportComing.title")}</p>
-        <p className="mt-1">{t("reportComing.body")}</p>
-      </Alert>
+      <section id="full-report" aria-labelledby="full-report-title" className="scroll-mt-24">
+        {assessment.reportRequested ? (
+          <Alert tone="info">
+            <h2 id="full-report-title" className="font-bold">
+              {t("reportComing.title")}
+            </h2>
+            <p className="mt-1">{t("reportComing.body")}</p>
+          </Alert>
+        ) : (
+          <Card>
+            <h2 id="full-report-title" className="text-xl font-bold">
+              {t("reportOffer.title")}
+            </h2>
+            <p className="text-slate">{t("reportOffer.body")}</p>
+            <ReportRequestForm token={token} turnstileSiteKey={turnstileSiteKey} nonce={nonce} />
+            <p className="text-sm text-slate">{t("reportOffer.retention")}</p>
+          </Card>
+        )}
+      </section>
     </div>
   );
 }

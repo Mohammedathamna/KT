@@ -6,7 +6,7 @@ Keep Track is a digital modernization company and the platform that runs it. The
 
 Primary language: English. Second language: Arabic (full RTL).
 
-> **Status:** Milestone M0 (foundation) in progress. See [docs/DEVELOPMENT_ROADMAP.md](docs/DEVELOPMENT_ROADMAP.md).
+> **Status:** Milestones M0 to M6 are complete. M7 (hardening and launch) is in progress: the platform runs locally, and is not deployed to production yet. See [docs/DEVELOPMENT_ROADMAP.md](docs/DEVELOPMENT_ROADMAP.md) and the launch checklist in [docs/SECURITY.md](docs/SECURITY.md), section 14.
 
 ---
 
@@ -27,9 +27,10 @@ Start with the **[documentation index](docs/README.md)**. It explains what each 
 | [Decisions](docs/decisions/README.md) | Why important choices were made |
 | [Glossary](docs/GLOSSARY.md) | Shared terms in English and Arabic |
 | [Setup](docs/SETUP.md) | Running the project on your computer |
+| [Operations](docs/OPERATIONS.md) | Production server, deploys, backups, monitoring |
 | [CLAUDE.md](CLAUDE.md) | Rules for AI-assisted development |
 
-## Planned Repository Structure
+## Repository Structure
 
 ```
 keep-track/
@@ -39,7 +40,7 @@ keep-track/
 ├── packages/
 │   ├── design-tokens/         Brand colors, typography, spacing
 │   └── assessment-contract/   Types shared between the two apps
-├── infra/                     Docker and local environment
+├── infra/                     Docker: local environment and production setup
 ├── docs/                      All documentation
 ├── CLAUDE.md
 └── README.md
@@ -48,7 +49,7 @@ keep-track/
 
 ## Technology
 
-Next.js · TypeScript · Tailwind CSS · PostgreSQL · Prisma · Redis · Python · FastAPI · OpenAI API · Docker
+Next.js · TypeScript · Tailwind CSS · PostgreSQL · Prisma · Redis · Python · FastAPI · Claude API · Docker
 
 Details and reasons: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 

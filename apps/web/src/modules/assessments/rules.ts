@@ -12,6 +12,8 @@ export const findingCategories = ["PERFORMANCE", "SEO", "ACCESSIBILITY", "MOBILE
 export const ASSESSMENTS_PAGE_SIZE = 25;
 /** A public assessment of the same address within this window reuses the stored result. */
 export const REUSE_WINDOW_MS = 24 * 60 * 60 * 1000;
+/** A scan whose visitor never asked for the report is deleted after this long (decision 0017). */
+export const UNCLAIMED_RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 /** Callback signatures older than this are refused (ARCHITECTURE.md 5.5). */
 export const SIGNATURE_MAX_AGE_SECONDS = 300;
 /** No result after this long: ask the assessment service (fallback polling). */

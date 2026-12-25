@@ -17,13 +17,21 @@ function optionalText(max: number) {
     .transform((value) => (value ? value : undefined));
 }
 
-/** The public form at /assessment. Field names match the form's input names. */
+/** The public form at /assessment: no personal data (decision 0017). Field names match the input names. */
 export const assessmentFormSchema = z.object({
   url: z.string().trim().min(3).max(2048),
   businessType: z.enum(BusinessType),
   country: z.string().trim().min(2).max(80),
   /** Language of the report. */
   reportLocale: z.enum(["en", "ar"]),
+  /** Language of the page the form was sent from. */
+  locale: z.enum(["en", "ar"]),
+});
+export type AssessmentFormInput = z.infer<typeof assessmentFormSchema>;
+export type AssessmentFormField = keyof AssessmentFormInput;
+
+/** The report request on the results page: the visitor becomes a lead (decision 0017). */
+export const reportRequestSchema = z.object({
   name: z.string().trim().min(2).max(120),
   email: z.string().trim().toLowerCase().max(254).pipe(z.email()),
   objective: optionalText(2000),
@@ -32,8 +40,8 @@ export const assessmentFormSchema = z.object({
   /** Language of the page the form was sent from. */
   locale: z.enum(["en", "ar"]),
 });
-export type AssessmentFormInput = z.infer<typeof assessmentFormSchema>;
-export type AssessmentFormField = keyof AssessmentFormInput;
+export type ReportRequestInput = z.infer<typeof reportRequestSchema>;
+export type ReportRequestField = keyof ReportRequestInput;
 
 const text = z.object({ en: z.string().min(1).max(2000), ar: z.string().min(1).max(2000) });
 const scoredCategory = z.enum(["PERFORMANCE", "SEO", "ACCESSIBILITY", "MOBILE", "TECHNICAL_QUALITY"]);

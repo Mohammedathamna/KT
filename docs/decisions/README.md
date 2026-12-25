@@ -32,6 +32,7 @@ Write a record for decisions about architecture, data ownership, security, langu
 | [0014](0014-content-management-in-the-admin.md) | Content management in the admin | Accepted | 2026-12-14 |
 | [0015](0015-proposals-conversion-and-projects.md) | Proposals, lead conversion and projects | Accepted | 2026-12-14 |
 | [0016](0016-production-hosting-and-operations.md) | Production hosting and operations | Accepted | 2026-12-14 |
+| [0017](0017-website-first-assessment-form.md) | Website first, contact details when the report is requested | Accepted | 2026-12-25 |
 
 ## Template
 

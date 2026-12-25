@@ -8,7 +8,8 @@ import { e2eUsers } from "./fixtures/users";
  * Milestone M3 exit criteria (decision 0011): a form submission appears in the admin; every
  * status change is recorded; a user without a platform role cannot open /admin.
  * Milestone M4 (decision 0012): an assessment request appears in the admin, and a signed result
- * from the assessment service reaches the visitor's page and moves the lead to Assessment Completed.
+ * from the assessment service reaches the visitor's page.
+ * Decision 0017: the lead exists only once the visitor asks for the full report.
  * Milestone M6 (decision 0015): the full path from the form submission to an active project.
  * One admin account with real two-factor setup, so these tests run in order, on desktop only
  * (playwright.config.ts).
@@ -94,9 +95,8 @@ test("a contact form submission appears in the admin and status changes are reco
   await expectNoSeriousAxeIssues(assessmentVisitor);
   await assessmentVisitor.getByLabel("Website address").fill("www.example.com");
   await assessmentVisitor.getByLabel("Country").fill("Jordan");
-  await assessmentVisitor.getByLabel("Your name").fill(assessmentVisitorName);
-  await assessmentVisitor.getByLabel("Business email").fill(`assessment-${runId}@example.com`);
-  await assessmentVisitor.getByRole("checkbox").check();
+  // Website first: no contact details before the results (decision 0017).
+  await expect(assessmentVisitor.locator('input[name="email"], input[name="name"], input[type="checkbox"]')).toHaveCount(0);
   await assessmentVisitor.getByRole("button", { name: "Start the assessment" }).click();
   await expect(assessmentVisitor).toHaveURL(/\/en\/assessment\/[A-Za-z0-9_-]{24}$/);
   await expect(assessmentVisitor.getByRole("heading", { name: /www\.example\.com/ }).first()).toBeVisible();
@@ -139,7 +139,7 @@ test("a contact form submission appears in the admin and status changes are reco
   // and a repeated delivery changes nothing).
   await admin.goto("/admin/assessments");
   await expectNoSeriousAxeIssues(admin);
-  const row = admin.getByRole("row", { name: new RegExp(assessmentVisitorName) });
+  const row = admin.getByRole("row", { name: /www\.example\.com.*Report not requested/ }).first(); // Newest first.
   await row.getByRole("link", { name: "www.example.com" }).click();
   await expect(admin).toHaveURL(/\/admin\/assessments\/[0-9a-f-]{36}$/);
   const assessmentId = admin.url().split("/").at(-1) ?? "";
@@ -158,8 +158,48 @@ test("a contact form submission appears in the admin and status changes are reco
 
   await assessmentVisitor.goto(statusPage);
   await expect(assessmentVisitor.getByRole("heading", { name: /Overall score for/ })).toBeVisible();
-  await expect(assessmentVisitor.getByText("Your full report is on its way")).toBeVisible();
+  await expect(assessmentVisitor.getByRole("heading", { name: "Get the full report" })).toBeVisible();
   await expectNoSeriousAxeIssues(assessmentVisitor);
+
+  // The visitor asks for the report: only now is there a lead (decision 0017).
+  const sendReport = assessmentVisitor.getByRole("button", { name: "Send me the full report" });
+  await assessmentVisitor.getByLabel("Your name").fill(assessmentVisitorName);
+  await assessmentVisitor.getByLabel("Business email").fill("not-an-email");
+  await sendReport.click();
+  await expect(assessmentVisitor.getByText("Enter a valid email address.")).toBeVisible();
+  await expect(assessmentVisitor.getByLabel("Your name")).toHaveValue(assessmentVisitorName);
+  await expectNoSeriousAxeIssues(assessmentVisitor);
+  // A second tab with the same form still open: its request must not create a second lead.
+  const secondTab = await assessmentVisitor.context().newPage();
+  await secondTab.goto(statusPage);
+  for (const tab of [assessmentVisitor, secondTab]) {
+    await tab.getByLabel("Your name").fill(assessmentVisitorName);
+    await tab.getByLabel("Business email").fill(`assessment-${runId}@example.com`);
+    await tab.getByRole("checkbox").check();
+  }
+  await Promise.all([assessmentVisitor, secondTab].map((tab) => tab.getByRole("button", { name: "Send me the full report" }).click()));
+  for (const tab of [assessmentVisitor, secondTab]) await expect(tab.getByRole("heading", { name: "Your full report is on its way" })).toBeVisible();
+  await expect(sendReport).toHaveCount(0);
+  await expectNoSeriousAxeIssues(assessmentVisitor);
+  await secondTab.close();
+
+  // The measurement time is in each visitor's time zone; without JavaScript it is labelled UTC.
+  for (const timezoneId of ["Asia/Tokyo", "America/New_York"]) {
+    const context = await browser.newContext({ timezoneId });
+    const visitor = await context.newPage();
+    await visitor.goto(statusPage);
+    const measured = visitor.locator("main time");
+    const iso = (await measured.getAttribute("datetime")) ?? "";
+    const clock = new Intl.DateTimeFormat("en", { hour: "numeric", minute: "2-digit", hourCycle: "h12", timeZone: timezoneId }).format(new Date(iso));
+    await expect(measured).toContainText(new RegExp(clock.replace(/\s/g, "\\s")));
+    await expect(measured).not.toContainText("UTC");
+    await context.close();
+  }
+  const withoutScript = await browser.newContext({ javaScriptEnabled: false });
+  const plainPage = await withoutScript.newPage();
+  await plainPage.goto(statusPage);
+  await expect(plainPage.locator("main time")).toContainText("UTC");
+  await withoutScript.close();
 
   // 4c. Reports are listed for review (CI runs no worker, so this one may not be written yet).
   await admin.goto("/admin/reports");
@@ -169,9 +209,8 @@ test("a contact form submission appears in the admin and status changes are reco
   await admin.goto("/admin/leads");
   await admin.getByLabel("Search").fill(assessmentVisitorName);
   await admin.getByRole("button", { name: "Apply" }).click();
+  await expect(admin.getByRole("link", { name: assessmentVisitorName })).toHaveCount(1);
   await admin.getByRole("link", { name: assessmentVisitorName }).click();
-  // Either the status changed when the result arrived, or the lead was created as completed
-  // because a recent result for the same address was reused (24-hour reuse).
   await expect(admin.locator("h1 + p")).toHaveText("Assessment completed");
 
   // 4d. Content management (decision 0014): publish an article, see it, archive it.
@@ -268,9 +307,6 @@ test("a contact form submission appears in the admin and status changes are reco
   await optedOutVisitor.goto("/ar/assessment");
   await optedOutVisitor.locator('input[name="url"]').fill(`shop.${optOutHost}`);
   await optedOutVisitor.locator('input[name="country"]').fill("الأردن");
-  await optedOutVisitor.locator('input[name="name"]').fill(assessmentVisitorName);
-  await optedOutVisitor.locator('input[name="email"]').fill(`optout-${runId}@example.com`);
-  await optedOutVisitor.getByRole("checkbox").check();
   await optedOutVisitor.getByRole("button", { name: "ابدأ الفحص" }).click();
   await expect(optedOutVisitor.getByText("طلب صاحب هذا الموقع ألا نفحصه.")).toBeVisible();
   await expect(optedOutVisitor).toHaveURL(/\/ar\/assessment$/);

@@ -10,8 +10,12 @@ const sectionKeys = {
 
 export type LegalDocument = keyof typeof sectionKeys;
 
-/** Date of the current wording; change it whenever the text changes. */
-const lastUpdated = new Date("2026-12-12T00:00:00Z");
+/** Date of the current wording of each document; change it whenever the text changes. */
+const lastUpdated: Record<LegalDocument, Date> = {
+  privacy: new Date("2026-12-25T00:00:00Z"),
+  terms: new Date("2026-12-12T00:00:00Z"),
+  scanner: new Date("2026-12-14T00:00:00Z"),
+};
 
 /**
  * Privacy Policy, Terms of Service and the scanner page (linked from the scanner's user agent). The text is a draft and says so on the page until it
@@ -27,7 +31,7 @@ export async function LegalPage({ document }: { document: LegalDocument }) {
       <article className="mx-auto flex max-w-3xl flex-col gap-8">
         <header className="flex flex-col gap-3">
           <h1 className="text-4xl font-bold tracking-tight">{t("title")}</h1>
-          <p className="text-slate">{legal("lastUpdated", { date: format.dateTime(lastUpdated, { dateStyle: "long" }) })}</p>
+          <p className="text-slate">{legal("lastUpdated", { date: format.dateTime(lastUpdated[document], { dateStyle: "long" }) })}</p>
           <p role="note" className="rounded-lg border-s-4 border-blue bg-gray-light p-4 font-medium">
             {legal("draftNotice")}
           </p>

@@ -3,7 +3,7 @@
 import { useLocale, useTranslations } from "next-intl";
 import Script from "next/script";
 import { useActionState, useEffect, useRef } from "react";
-import { Alert, Button, Checkbox, Input, Select, Textarea } from "@/components/ui";
+import { Alert, Button, Input, Select } from "@/components/ui";
 import { Link } from "@/i18n/navigation";
 import { type AssessmentFormState, submitAssessmentFormAction } from "../actions";
 import { HONEYPOT_FIELD } from "../form-fields";
@@ -19,8 +19,8 @@ interface AssessmentFormProps {
 }
 
 /**
- * Public assessment request form (decision 0012, item 12). Works without JavaScript (plain form
- * post to a server action, then a redirect to the status page).
+ * Public assessment form: the website first, no contact details (decision 0017). Works without
+ * JavaScript (plain form post to a server action, then a redirect to the status page).
  */
 export function AssessmentForm({ businessTypes, turnstileSiteKey, nonce }: AssessmentFormProps) {
   const t = useTranslations("assessmentForm");
@@ -77,8 +77,6 @@ export function AssessmentForm({ businessTypes, turnstileSiteKey, nonce }: Asses
           error={error("businessType")}
         />
         <Input name="country" defaultValue={values.country} label={t("country")} autoComplete="country-name" required maxLength={80} error={error("country")} />
-        <Input name="name" defaultValue={values.name} label={t("name")} autoComplete="name" required maxLength={120} error={error("name")} />
-        <Input name="email" defaultValue={values.email} type="email" label={t("email")} autoComplete="email" required maxLength={254} dir="ltr" error={error("email")} />
       </div>
 
       <fieldset className="flex flex-col gap-2">
@@ -99,22 +97,6 @@ export function AssessmentForm({ businessTypes, turnstileSiteKey, nonce }: Asses
         </div>
       </fieldset>
 
-      <Textarea name="objective" defaultValue={values.objective} label={t("objective")} hint={t("objectiveHint")} maxLength={2000} error={error("objective")} />
-
-      <Checkbox
-        name="consent"
-        defaultChecked={values.consent === "on"}
-        required
-        error={error("consent")}
-        label={t.rich("consent", {
-          link: (chunks) => (
-            <Link href="/privacy" className="font-medium text-blue underline underline-offset-4">
-              {chunks}
-            </Link>
-          ),
-        })}
-      />
-
       {/* Honeypot: hidden from people, keyboard and screen readers. */}
       <div aria-hidden="true" className="absolute -start-[10000px] h-px w-px overflow-hidden">
         <label>
@@ -133,6 +115,15 @@ export function AssessmentForm({ businessTypes, turnstileSiteKey, nonce }: Asses
       ) : null}
 
       <p className="text-sm text-slate">{t("whatWeCheck")}</p>
+      <p className="text-sm text-slate">
+        {t.rich("privacyNote", {
+          link: (chunks) => (
+            <Link href="/privacy" className="font-medium text-blue underline underline-offset-4">
+              {chunks}
+            </Link>
+          ),
+        })}
+      </p>
 
       <Button type="submit" size="lg" className="w-fit" disabled={pending} aria-disabled={pending}>
         {pending ? t("sending") : t("submit")}

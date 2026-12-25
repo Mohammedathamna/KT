@@ -196,7 +196,7 @@ Routes (every public route is prefixed by the locale: `/en/...` or `/ar/...`):
 - /insights (blog)
 - /insights/[slug]
 - /contact
-- /assessment (assessment request form, the primary conversion)
+- /assessment (assessment request form, the primary conversion; contact details follow with the report request, decision 0017)
 - /assessment/[id] (assessment status)
 - /reports/[token] (shareable report link)
 - /privacy, /terms, /cookies (legal pages)

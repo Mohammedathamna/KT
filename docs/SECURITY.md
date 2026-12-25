@@ -78,7 +78,8 @@ A dedicated test suite covers: private IPs, IPv6 forms, decimal and octal IP not
 | Control | Initial limit |
 |---|---|
 | Public assessment requests per IP | 5 per hour, 20 per day |
-| Public assessment requests per email | 3 per day (counted only once the address has passed the URL checks) |
+| Report requests per email | 3 per day (the assessment form asks for no email, decision 0017) |
+| Report requests per IP | 10 per hour |
 | Assessments for the same website (public) | 1 per 24 hours; a recent result is reused |
 | Contact and consultation forms per IP | 10 per hour |
 | Sign-in attempts | 5 per 15 minutes per account and per IP, then a delay |
@@ -117,7 +118,7 @@ Anything beyond this list requires written authorization from the website owner,
 - Row-level security in PostgreSQL is added before the customer portal goes live.
 - Tests check that a user of organization A receives "not found" (not "forbidden") for every resource of organization B.
 - Report links: 32 random bytes, only the hash is stored, valid for 30 days, can be revoked, not indexed by search engines (`noindex`), no personal data in the URL.
-- Assessment status pages (`/assessment/[id]`) show status only, not the report content, and use an unguessable ID.
+- Assessment status pages (`/assessment/[token]`) show the status and the scores, not the findings or the report, and use an unguessable token. Whoever has the link can request the report, once.
 
 # 7. AI Safety
 
@@ -161,7 +162,7 @@ Anything beyond this list requires written authorization from the website owner,
 
 # 12. Privacy
 
-- The assessment form shows what is collected and why, with a link to the privacy policy; consent time is stored.
+- The assessment form asks for no personal data. Contact details and consent are asked for with the report request, with a link to the privacy policy; consent time is stored. An assessment whose report nobody requested is deleted after 30 days (decision 0017).
 - Personal data is limited to what is needed for follow-up.
 - Requests to access or delete personal data are handled by a SUPER_ADMIN and recorded in the audit log.
 - Analytics are privacy-friendly; non-essential cookies need consent.

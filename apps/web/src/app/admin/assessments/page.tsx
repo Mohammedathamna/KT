@@ -91,7 +91,7 @@ export default async function AssessmentsPage({ searchParams }: PageProps) {
                         {item.lead.contacts[0]?.name ?? item.lead.businessName ?? t("lead.notGiven")}
                       </Link>
                     ) : (
-                      "—"
+                      <span className="text-slate">{item.expiresAt ? t("assessments.unclaimed") : "—"}</span>
                     )}
                   </td>
                   <td className="px-4 py-3">

@@ -18,6 +18,8 @@ export type AuditAction =
   | "lead.assigned"
   | "lead.follow_up_changed"
   | "assessment.requested"
+  | "assessment.report_requested"
+  | "assessment.unclaimed_deleted"
   | "assessment.result_stored"
   | "assessment.failed"
   | "report.generated"

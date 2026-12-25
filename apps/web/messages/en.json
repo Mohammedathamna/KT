@@ -520,7 +520,7 @@
         },
         "collect": {
           "title": "What we collect",
-          "body": "When you send us a form, such as an assessment request or a message, we collect the information you enter: for example your name, business email, website address and message. We use it only to respond to you and to provide the service you requested."
+          "body": "When you ask for a full report or send us a message, we collect the information you enter: for example your name, business email and message. We use it only to respond to you and to provide the service you requested. You can start a website assessment without giving your name or email."
         },
         "cookies": {
           "title": "Cookies",
@@ -528,7 +528,7 @@
         },
         "assessments": {
           "title": "Website assessments",
-          "body": "When you ask us to assess a website, we analyze only publicly available pages of that website. We do not run intrusive security tests without explicit permission."
+          "body": "When you ask us to assess a website, we analyze only publicly available pages of that website. We do not run intrusive security tests without explicit permission. We store the website address, the type of business, the country and the results. If you do not ask for the full report, we delete them after 30 days. The raw measurement files, which contain no contact details, are deleted after 90 days. If you do ask for the report, we keep them with your contact details while we work with you."
         },
         "sharing": {
           "title": "Sharing and storage",
@@ -891,7 +891,9 @@
         "lead": "Lead",
         "status": "Status",
         "score": "Score"
-      }
+      },
+      "unclaimed": "Report not requested",
+      "unclaimedUntil": "None: report not requested. Deleted after {date}."
     },
     "assessment": {
       "back": "All assessments",
@@ -1356,7 +1358,7 @@
     "how": {
       "one": "We check the address and queue your assessment.",
       "two": "Our assessment service measures your homepage with Google PageSpeed Insights and its own checks.",
-      "three": "You see the scores on the next page. Your full report follows by email after review."
+      "three": "You see the scores on the next page. If you want the full report, leave your name and email there; our team reviews it before sending."
     },
     "passive": "The assessment only reads public pages, like a visitor would. It does not log in, submit forms or test for security weaknesses."
   },
@@ -1365,16 +1367,11 @@
     "urlHint": "For example example.com or https://www.example.com",
     "businessType": "Type of business",
     "country": "Country",
-    "name": "Your name",
-    "email": "Business email",
     "reportLocale": "Language of the report",
     "reportLocales": {
       "ar": "العربية",
       "en": "English"
     },
-    "objective": "What do you want to achieve? (optional)",
-    "objectiveHint": "For example more sales, faster pages or a better position in search results.",
-    "consent": "I agree that Keep Track stores these details, assesses this website and contacts me about the result, as described in the <link>privacy policy</link>.",
     "whatWeCheck": "Only public pages are read. The result is an automated assessment, not a certificate or a guarantee.",
     "submit": "Start the assessment",
     "sending": "Starting…",
@@ -1395,14 +1392,11 @@
       "businessType": "Choose the type of business.",
       "country": "Enter your country (2 to 80 characters).",
       "reportLocale": "Choose the language of the report.",
-      "name": "Enter your name (2 to 120 characters).",
-      "email": "Enter a valid email address.",
-      "objective": "Use at most 2,000 characters.",
-      "consent": "Please agree so we can assess the website and contact you.",
       "rateLimited": "Too many assessments were requested. Please try again later.",
       "botCheck": "We could not confirm that you are not a robot. Please try again.",
       "error": "Something went wrong and the assessment was not started. Please try again."
-    }
+    },
+    "privacyNote": "We do not ask for your name or email here. A result you do not ask a report for is deleted after 30 days. See the <link>privacy policy</link>."
   },
   "assessmentStatus": {
     "metaTitle": "Your website assessment",
@@ -1419,7 +1413,7 @@
     },
     "failed": {
       "title": "We could not assess {site}",
-      "next": "Our team has been told and will contact you by email.",
+      "next": "Check the address and <retry>start a new assessment</retry>, or <contact>contact us</contact> and we will help.",
       "reasons": {
         "URL_INVALID": "The website address is not valid.",
         "URL_BLOCKED": "This address cannot be assessed because it does not lead to a public website.",
@@ -1491,6 +1485,32 @@
     "reportComing": {
       "title": "Your full report is on its way",
       "body": "Our team reviews the results and sends your full report, with the issues found and what to do about them, by email."
+    },
+    "reportOffer": {
+      "title": "Get the full report",
+      "body": "The report explains the issues we found and what to do about them. Our team reviews it, then sends it to you by email.",
+      "retention": "Without a request, these results are deleted 30 days after the assessment."
+    }
+  },
+  "reportRequest": {
+    "name": "Your name",
+    "email": "Business email",
+    "objective": "What do you want to achieve? (optional)",
+    "objectiveHint": "For example more sales, faster pages or a better position in search results.",
+    "consent": "I agree that Keep Track stores these details, prepares my report and contacts me about it, as described in the <link>privacy policy</link>.",
+    "submit": "Send me the full report",
+    "sending": "Sending…",
+    "honeypot": "Leave this field empty",
+    "errors": {
+      "summary": "Please check the highlighted fields.",
+      "name": "Enter your name (2 to 120 characters).",
+      "email": "Enter a valid email address.",
+      "objective": "Use at most 2,000 characters.",
+      "consent": "Please agree so we can prepare the report and contact you.",
+      "unavailable": "The report for this assessment is no longer available. Please start a new assessment.",
+      "rateLimited": "Too many reports were requested. Please try again later.",
+      "botCheck": "We could not confirm that you are not a robot. Please try again.",
+      "error": "Something went wrong and your request was not saved. Please try again."
     }
   },
   "report": {

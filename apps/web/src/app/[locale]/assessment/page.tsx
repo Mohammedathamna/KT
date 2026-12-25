@@ -22,7 +22,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return pageMetadata({ locale, paths: samePathEverywhere("/assessment"), title: t("title"), description: t("description") });
 }
 
-/** Free website assessment request (milestone M4, decision 0012). */
+/** Free website assessment request (decisions 0012 and 0017). */
 export default async function AssessmentPage({ params }: PageProps) {
   await resolveRouteLocale(params);
   const t = await getTranslations("assessmentPage");

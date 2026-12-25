@@ -8,7 +8,9 @@ import { verifyTurnstile } from "@/lib/turnstile";
 import { enqueueNewLeadNotification } from "@/modules/notifications";
 import { checkUrlWithEngine, EngineUnavailableError, engineStatus, submitToEngine } from "./engine-client";
 import {
+  claimAssessment,
   createPublicAssessment,
+  deleteExpiredUnclaimed,
   findAwaitingResult,
   findPublicAssessment,
   findReusableAssessment,
@@ -28,6 +30,7 @@ import {
   normalizePublicUrl,
   POLL_AFTER_MS,
   REUSE_WINDOW_MS,
+  UNCLAIMED_RETENTION_MS,
   type UrlProblem,
   verifyCallbackSignature,
 } from "./rules";
@@ -35,6 +38,8 @@ import {
   type AssessmentFormField,
   assessmentFormSchema,
   assessmentResultSchema,
+  type ReportRequestField,
+  reportRequestSchema,
 } from "./schemas";
 import { findOptOutFor } from "./opt-out-repository";
 
@@ -50,7 +55,7 @@ export type AssessmentFormResult =
   | { status: "bot-check-failed" }
   | { status: "error" };
 
-/** Handles a submission of the public form at /assessment. */
+/** Handles a submission of the public form at /assessment: starts a scan, no personal data. */
 export async function submitAssessmentForm(
   values: Record<string, FormDataEntryValue | null>,
   context: RequestContext,
@@ -101,36 +106,91 @@ export async function submitAssessmentForm(
     log.warn({ status: error.status }, "URL check skipped: assessment service unavailable");
   }
 
-  // Counted only for an address that passed the checks, so correcting a typo does not use up
-  // the email's daily limit. The hash keeps the address out of Redis.
-  const emailKey = createHash("sha256").update(input.email).digest("hex").slice(0, 32);
-  if (!(await consumeRateLimit(`assessment:email-day:${emailKey}`, rateLimits.assessmentPerEmailDay)).allowed) {
-    return { status: "rate-limited" };
-  }
-
   try {
     const reuse = await findReusableAssessment(normalized.url, new Date(Date.now() - REUSE_WINDOW_MS));
     const access = createAccessToken();
-    const { lead, assessment } = await createPublicAssessment({
+    const assessment = await createPublicAssessment({
       input,
       normalizedUrl: normalized.url,
       host: normalized.host,
       accessTokenHash: access.hash,
       reuse,
-      context,
+      expiresAt: new Date(Date.now() + UNCLAIMED_RETENTION_MS),
     });
-    log.info({ leadId: lead.id, assessmentId: assessment.id, reused: Boolean(reuse) }, "assessment requested");
+    log.info({ assessmentId: assessment.id, reused: Boolean(reuse) }, "assessment requested");
 
-    if (reuse) {
-      // A copied result gets its own report: the report belongs to this lead's assessment.
-      await enqueueReportGeneration(assessment.id);
-    } else {
+    // A copied result is complete already; the report is written when the visitor asks for it.
+    if (!reuse) {
       await submit({ id: assessment.id, locale: input.reportLocale, use: "PUBLIC", website: { normalizedUrl: normalized.url } });
     }
-    await enqueueNewLeadNotification({ leadId: lead.id, source: lead.source, businessType: lead.businessType, locale: lead.locale });
     return { status: "created", token: access.token, locale: input.locale };
   } catch (error) {
     log.error({ err: error }, "could not save an assessment request");
+    return { status: "error" };
+  }
+}
+
+export type ReportRequestResult =
+  | { status: "requested" }
+  | { status: "invalid"; fields: ReportRequestField[] }
+  | { status: "unavailable" }
+  | { status: "rate-limited" }
+  | { status: "bot-check-failed" }
+  | { status: "error" };
+
+/**
+ * The visitor asks for the full report on the results page (decision 0017): only now are
+ * contact details stored, the lead created, the report written and the team told.
+ */
+export async function requestReport(
+  accessToken: string,
+  values: Record<string, FormDataEntryValue | null>,
+  context: RequestContext,
+): Promise<ReportRequestResult> {
+  const honeypot = values[HONEYPOT_FIELD];
+  if (typeof honeypot === "string" && honeypot.trim() !== "") {
+    log.info("report request dropped by the honeypot");
+    return { status: "bot-check-failed" };
+  }
+  if (!isWellFormedAccessToken(accessToken)) return { status: "unavailable" };
+  if (!(await consumeRateLimit(`assessment-report:ip:${context.ip ?? "unknown"}`, rateLimits.publicFormPerIp)).allowed) {
+    return { status: "rate-limited" };
+  }
+  const token = values["cf-turnstile-response"];
+  if (!(await verifyTurnstile(typeof token === "string" ? token : null, context.ip))) return { status: "bot-check-failed" };
+
+  const parsed = reportRequestSchema.safeParse(values);
+  if (!parsed.success) {
+    const fields = [...new Set(parsed.error.issues.map((issue) => String(issue.path[0]) as ReportRequestField))];
+    return { status: "invalid", fields };
+  }
+  const input = parsed.data;
+
+  try {
+    const accessTokenHash = hashAccessToken(accessToken);
+    // Sent twice (a double click or a reload): the first request did the work.
+    const current = await findPublicAssessment(accessTokenHash, new Date());
+    if (current?.reportRequested) return { status: "requested" };
+    if (current?.status !== "SCORED") return { status: "unavailable" };
+
+    // The hash keeps the address out of Redis.
+    const emailKey = createHash("sha256").update(input.email).digest("hex").slice(0, 32);
+    if (!(await consumeRateLimit(`assessment:email-day:${emailKey}`, rateLimits.assessmentPerEmailDay)).allowed) {
+      return { status: "rate-limited" };
+    }
+
+    const claimed = await claimAssessment(accessTokenHash, input, new Date(), context);
+    if (!claimed) {
+      const now = await findPublicAssessment(accessTokenHash, new Date());
+      return now?.reportRequested ? { status: "requested" } : { status: "unavailable" };
+    }
+    const { lead, assessmentId } = claimed;
+    log.info({ leadId: lead.id, assessmentId }, "report requested");
+    await enqueueReportGeneration(assessmentId);
+    await enqueueNewLeadNotification({ leadId: lead.id, source: lead.source, businessType: lead.businessType, locale: lead.locale });
+    return { status: "requested" };
+  } catch (error) {
+    log.error({ err: error }, "could not save a report request");
     return { status: "error" };
   }
 }
@@ -171,10 +231,10 @@ async function submit(assessment: Submittable): Promise<SubmitOutcome> {
   }
 }
 
-/** The visitor's status page. Null for an unknown or malformed token. */
+/** The visitor's status page. Null for an unknown, malformed or expired token. */
 export async function getPublicAssessment(token: string) {
   if (!isWellFormedAccessToken(token)) return null;
-  return findPublicAssessment(hashAccessToken(token));
+  return findPublicAssessment(hashAccessToken(token), new Date());
 }
 
 export type PublicAssessment = NonNullable<Awaited<ReturnType<typeof getPublicAssessment>>>;
@@ -216,8 +276,8 @@ export async function receiveAssessmentResult(input: {
     return { status: 400, body: { ok: false } };
   }
 
-  const outcome = await storeResult(parsed.data);
-  if (outcome === "stored" && parsed.data.status === "SCORED") await enqueueReportGeneration(input.assessmentId);
+  const { outcome, reportRequested } = await storeResult(parsed.data);
+  if (outcome === "stored" && parsed.data.status === "SCORED" && reportRequested) await enqueueReportGeneration(input.assessmentId);
   if (outcome === "not-found") return { status: 404, body: { ok: false } };
   log.info({ assessmentId: input.assessmentId, outcome, status: parsed.data.status }, "assessment result received");
   return { status: 200, body: { ok: true, result: outcome } };
@@ -226,10 +286,11 @@ export async function receiveAssessmentResult(input: {
 /**
  * Runs every minute in the web worker: sends jobs the service never accepted, asks the
  * service about results that are late (in case a callback was lost), and gives up after 30 minutes.
- * A result the service still has is always stored before the time limit is applied.
+ * A result the service still has is always stored before the time limit is applied. Scans
+ * whose visitor never asked for the report are deleted after 30 days (decision 0017).
  */
-export async function sweepAssessments(now = new Date()): Promise<{ submitted: number; polled: number; timedOut: number }> {
-  const counts = { submitted: 0, polled: 0, timedOut: 0 };
+export async function sweepAssessments(now = new Date()): Promise<{ submitted: number; polled: number; timedOut: number; deleted: number }> {
+  const counts = { submitted: 0, polled: 0, timedOut: 0, deleted: await deleteExpiredUnclaimed(now) };
   const expired = (queuedAt: Date) => now.getTime() - queuedAt.getTime() > GIVE_UP_AFTER_MS;
 
   for (const assessment of await findUnsubmitted(new Date(now.getTime() - 60_000))) {
@@ -253,7 +314,8 @@ export async function sweepAssessments(now = new Date()): Promise<{ submitted: n
     counts.polled += 1;
     const parsed = status?.result ? assessmentResultSchema.safeParse(status.result) : null;
     if (parsed?.success) {
-      if ((await storeResult(parsed.data)) === "stored" && parsed.data.status === "SCORED") {
+      const { outcome, reportRequested } = await storeResult(parsed.data);
+      if (outcome === "stored" && parsed.data.status === "SCORED" && reportRequested) {
         await enqueueReportGeneration(assessment.id);
       }
     } else if (expired(assessment.queuedAt)) {
@@ -268,6 +330,6 @@ export async function sweepAssessments(now = new Date()): Promise<{ submitted: n
       await markPolled(assessment.id, status.status === "RUNNING");
     }
   }
-  if (counts.submitted || counts.polled || counts.timedOut) log.info(counts, "assessment sweep");
+  if (counts.submitted || counts.polled || counts.timedOut || counts.deleted) log.info(counts, "assessment sweep");
   return counts;
 }

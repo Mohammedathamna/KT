@@ -202,26 +202,26 @@ Weights from PROJECT_FOUNDATION.md section 6:
 4. Callbacks are retried with backoff (2, 5, 15, 30 and 60 seconds; not after a 4xx other than 408, 409 and 429). The web app stores the first result only: a repeated delivery changes nothing.
 5. If no result arrives within 3 minutes, the web worker polls `GET /v1/assessments/{id}` every minute; after 30 minutes the assessment is `FAILED` with `TIMEOUT`. A job the service never accepted, or no longer knows after a restart, is sent again by the same worker job.
 
-Raw tool output (for example the full PageSpeed JSON) is stored in object storage; the database keeps a reference.
+Raw tool output (for example the full PageSpeed JSON) is stored in object storage; the database keeps a reference. The assessment worker deletes files older than 90 days, daily and when it starts.
 
 # 6. Main Flows
 
 ## 6.1 Public Assessment Request
 
 ```
-1. Visitor fills /assessment (URL, business type, country, language, name, email).
+1. Visitor fills /assessment (URL, business type, country, language). No contact details (decision 0017).
 2. Web app: Zod validation, rate limit, bot protection, basic URL check.
-3. Web app creates Lead (or updates an existing one), Website and Assessment (status: QUEUED).
+3. Web app creates Website and Assessment (status: QUEUED) without an owner, with a deletion date 30 days later.
 4. Web app calls assessment-service POST /v1/assessments.
-5. Visitor sees /assessment/[token] with the live status (a random token; only its hash is stored).
+5. Visitor sees /assessment/[token] with the live status (a random token; only its hash is stored). The measurement time is shown in the visitor's own time zone; without JavaScript it is shown in UTC and labelled as UTC.
 6. Assessment service runs the pipeline and sends the signed callback.
-7. Web app stores results and findings (status: SCORED) and queues an AI report job.
-8. Node worker generates the AI report (Arabic or English) from the stored findings.
-9. Status: COMPLETED. Email with a /reports/[token] link is sent.
-10. Lead status changes to "Assessment Completed"; the team is notified.
+7. Web app stores results and findings (status: SCORED). The visitor sees the scores.
+8. Visitor requests the full report (name, email, optional objective, consent). Web app creates the Lead ("Assessment Completed"), gives it the website and the assessment, notifies the team and queues an AI report job. Without a request, the sweep deletes the assessment after 30 days.
+9. Node worker generates the AI report (Arabic or English) from the stored findings; the team reviews it.
+10. Status: COMPLETED. Email with a /reports/[token] link is sent.
 ```
 
-M4 delivers steps 1 to 7 (without the AI report job) and the lead status change; the team is notified of the new lead when the form is sent. A public request for an address assessed in the last 24 hours copies that result, when it is complete, to the new lead instead of running again. Steps 8 and 9 follow in M5.
+A public request for an address assessed in the last 24 hours copies that result, when it is complete, instead of running again.
 
 ## 6.2 Lead to Customer
 
@@ -242,7 +242,7 @@ Lead (Qualified) → Proposal (Sent → Accepted) → Organization created for t
 - Staff can edit a report before it is sent; changes are recorded (feeds the "AI report correction rate" KPI).
 
 Implementation (M5, decision 0013):
-- When a scored result is stored, the assessments module queues a job on the BullMQ queue `reports` (`src/lib/report-jobs.ts`, so it does not import the reports module). The web worker writes the report with Claude (`AI_MODEL`, default `claude-opus-5-5`, structured output, server-side refusal fallback) or, without `ANTHROPIC_API_KEY`, with the built-in template writer.
+- When a visitor requests the report (decision 0017), the assessments module queues a job on the BullMQ queue `reports` (`src/lib/report-jobs.ts`, so it does not import the reports module). The web worker writes the report with Claude (`AI_MODEL`, default `claude-opus-5-5`, structured output, server-side refusal fallback) or, without `ANTHROPIC_API_KEY`, with the built-in template writer.
 - Findings reach the model under short references (F1, F2...) that the web app maps back to finding IDs; evidence is reduced to numbers, booleans and short strings. A report failing the checks (schema, references, sizes, blocked phrases) is retried once with the problems named, then marked FAILED.
 - Every report waits as a DRAFT for the team (`/admin/reports`). Approve-and-send creates a new share link, emails it to the lead's primary contact in the report's language, and completes the assessment. The visitor reads it at `/[locale]/reports/[token]`; printing the page gives the PDF.
 

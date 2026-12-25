@@ -22,7 +22,7 @@ from app.pipeline.run import Dependencies, run_assessment
 from app.quota.pagespeed import PageSpeedQuota
 from app.security.safe_http import SafeHttpClient, user_agent
 from app.settings import get_settings
-from app.storage.objects import ObjectStorage
+from app.storage.objects import ObjectStorage, StorageError
 
 log = structlog.get_logger()
 
@@ -44,6 +44,21 @@ async def assess(ctx: dict[str, Any], payload: dict[str, Any]) -> dict[str, Any]
         return result.model_dump(mode="json")
     finally:
         structlog.contextvars.unbind_contextvars("assessment_id")
+
+
+async def delete_expired_raw_output(ctx: dict[str, Any]) -> dict[str, int]:
+    """Daily: deletes raw output older than `artifact_retention_days` (DATABASE.md section 7)."""
+    storage = ctx["deps"].storage
+    if storage is None:
+        return {"deleted": 0}
+    try:
+        deleted = await storage.delete_expired()
+    except StorageError as error:
+        # An error, so it reaches Sentry; the next run tries again.
+        log.error("expired raw output not deleted", error=str(error))
+        return {"deleted": 0}
+    log.info("expired raw output deleted", deleted=deleted)
+    return {"deleted": deleted}
 
 
 async def startup(ctx: dict[str, Any]) -> None:
@@ -77,7 +92,11 @@ async def shutdown(ctx: dict[str, Any]) -> None:
 
 class WorkerSettings:
     functions: ClassVar[list[Any]] = [heartbeat, assess]
-    cron_jobs: ClassVar[list[Any]] = [cron(heartbeat, second=0, run_at_startup=False)]
+    cron_jobs: ClassVar[list[Any]] = [
+        cron(heartbeat, second=0, run_at_startup=False),
+        # Also at startup, so a machine that is off at night still cleans up.
+        cron(delete_expired_raw_output, hour=3, minute=15, run_at_startup=True),
+    ]
     on_startup = startup
     on_shutdown = shutdown
     redis_settings = RedisSettings.from_dsn(str(get_settings().redis_url))

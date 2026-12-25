@@ -268,14 +268,19 @@ Do not promise a free complete professional audit unless the business explicitly
 
 # 7. Assessment Intake UX
 
+The website comes first; contact details are asked for only when the visitor requests the full report (decision 0017).
+
 Initial fields:
 - Website URL.
 - Business type.
 - Country.
 - Preferred language.
+
+After the results, to request the full report:
 - Name.
 - Business email.
 - Optional project objective.
+- Consent.
 
 Keep the initial submission short.
 

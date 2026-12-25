@@ -560,6 +560,11 @@ model Assessment {
   hostingCountry  String?          @db.Char(2)
   /// Highest callback attempt stored: a repeated delivery changes nothing.
   resultAttempt   Int?
+  /// From the public form; copied to the lead when the visitor asks for the report (decision 0017).
+  businessType    BusinessType?
+  country         String?          @db.VarChar(80)
+  /// Set only while nobody asked for the report: the scan is deleted after this date.
+  expiresAt       DateTime?
   /// When a recent result for the same address was reused (24-hour reuse).
   reusedFromId    String?          @db.Uuid
   queuedAt        DateTime         @default(now())
@@ -584,6 +589,7 @@ model Assessment {
   @@index([organizationId])
   @@index([websiteId, createdAt])
   @@index([hostingCountry])
+  @@index([expiresAt])
 }
 
 model AssessmentCategoryScore {
