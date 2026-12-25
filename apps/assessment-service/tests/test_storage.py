@@ -142,9 +142,16 @@ async def test_cleanup_problems_are_errors(answer: httpx2.Response) -> None:
         await storage(lambda request: answer).delete_expired(now=NOW)
 
 
-async def test_the_daily_job_reports_a_storage_problem_without_failing() -> None:
+async def test_the_daily_job_reports_a_storage_problem_without_failing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     from types import SimpleNamespace
 
+    # Importing the worker reads the settings, and CI has no .env file.
+    monkeypatch.setenv("REDIS_URL", "redis://localhost:6379/1")
+    monkeypatch.setenv("SERVICE_TOKEN", "t" * 40)
+    monkeypatch.setenv("CALLBACK_SECRET", "c" * 40)
+    monkeypatch.setenv("WEB_APP_INTERNAL_URL", "http://localhost:3000")
     from app.worker import delete_expired_raw_output
 
     broken = storage(lambda request: httpx2.Response(500))
