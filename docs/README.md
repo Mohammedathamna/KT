@@ -76,14 +76,14 @@ A decision record marked **Accepted** overrides older text in any document until
 
 | Document | Version | Status |
 |---|---|---|
-| PROJECT_FOUNDATION.md | 1.0 | Draft for founder approval |
-| product/UX_UI_PRODUCT_SPECIFICATION.md | 1.0 | Draft for founder approval |
-| product/HOMEPAGE_DESIGN_SPECIFICATION.md | 1.0 | Founder review |
-| ARCHITECTURE.md | 1.0 | Draft for founder approval |
-| DATABASE.md | 1.0 | Draft for founder approval |
-| SECURITY.md | 1.0 | Draft for founder approval |
-| DEVELOPMENT_ROADMAP.md | 1.0 | Draft for founder approval |
-| ASSESSMENT_ENGINE_EVOLUTION.md | 1.0 | Draft for founder approval |
+| PROJECT_FOUNDATION.md | 1.0 | Approved (founder, 2026-12-25) |
+| product/UX_UI_PRODUCT_SPECIFICATION.md | 1.0 | Approved (founder, 2026-12-25) |
+| product/HOMEPAGE_DESIGN_SPECIFICATION.md | 1.0 | Approved (founder, 2026-12-25) |
+| ARCHITECTURE.md | 1.0 | Approved (founder, 2026-12-25) |
+| DATABASE.md | 1.0 | Approved (founder, 2026-12-25) |
+| SECURITY.md | 1.0 | Approved (founder, 2026-12-25) |
+| DEVELOPMENT_ROADMAP.md | 1.0 | Approved (founder, 2026-12-25) |
+| ASSESSMENT_ENGINE_EVOLUTION.md | 1.0 | Approved (founder, 2026-12-25) |
 | GLOSSARY.md | 1.0 | Draft |
 | SETUP.md | 1.0 | Current |
 | OPERATIONS.md | 1.0 | Current (decision 0016) |

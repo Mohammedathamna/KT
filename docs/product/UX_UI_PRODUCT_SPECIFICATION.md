@@ -1,7 +1,7 @@
 # Keep Track
 ## Official Website — UX/UI & Product Specification
 **Version:** 1.0  
-**Status:** Draft for Founder Approval  
+**Status:** Approved (founder, 2026-12-25)  
 **Brand:** Keep Track  
 **Tagline:** Discover. Modernize. Optimize.
 
@@ -465,4 +465,4 @@ Build incrementally:
 - CMS and portfolio.
 - Customer portal later.
 
-**Document Status:** Draft for founder approval.
+**Document Status:** Approved (founder, 2026-12-25).

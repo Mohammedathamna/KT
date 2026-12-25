@@ -5,7 +5,7 @@
 **Target Market:** Regional / MENA  
 **Languages:** Arabic (RTL) + English (LTR)  
 **Product Architecture:** Unified Platform  
-**Status:** Initial Product Definition
+**Status:** Approved (founder, 2026-12-25)
 
 ---
 

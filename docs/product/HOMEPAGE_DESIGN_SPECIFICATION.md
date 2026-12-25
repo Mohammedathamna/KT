@@ -1,6 +1,7 @@
 # Keep Track
 ## Homepage Detailed Design Specification
-**Version:** 1.0 — Founder Review  
+**Version:** 1.0  
+**Status:** Approved (founder, 2026-12-25)  
 **Visual Direction:** Hybrid  
 **Hero Direction:** Product UI + Connected KT Geometry  
 **Brand:** Keep Track  
@@ -306,4 +307,4 @@ The homepage is ready for implementation review when:
 - Accessibility requirements are considered.
 - No fabricated business claims are present.
 
-**Status:** Detailed homepage design specification prepared for founder approval.
+**Status:** Approved (founder, 2026-12-25).

@@ -1,7 +1,7 @@
 # Keep Track — Database Design
 
 **Document Version:** 1.0
-**Status:** Draft for founder approval
+**Status:** Approved (founder, 2026-12-25)
 **Database:** PostgreSQL 16
 **Access:** Prisma (apps/web) — the only owner of the schema
 **Related:** ARCHITECTURE.md, SECURITY.md
