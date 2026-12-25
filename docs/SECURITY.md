@@ -47,6 +47,7 @@ All outgoing requests from the assessment service go through one module: `app/se
 - The hostname is resolved by the service, and **every** returned address is checked.
 - Blocked ranges include: private (10/8, 172.16/12, 192.168/16), loopback (127/8, ::1), link-local (169.254/16, fe80::/10, including cloud metadata 169.254.169.254), carrier-grade NAT (100.64/10), unique local IPv6 (fc00::/7), multicast, reserved, unspecified, and every IPv6 form that carries an IPv4 address (mapped, compatible, 6to4, Teredo, NAT64) is checked as that IPv4 address.
 - The connection is made to the **checked IP address** (with the original hostname for TLS and the Host header), so the DNS answer cannot change between the check and the connection (DNS rebinding).
+- IPv4 addresses are tried first. If an address cannot be connected to (connect timeout or no route), the next checked address is tried, within the same request time limit. A TLS error stops at once. The production scanner has no IPv6 route (decision 0016), and many networks have none, so a site whose DNS lists IPv6 first must still be reachable over IPv4.
 
 ## 3.3 Redirects
 - Followed manually, maximum 5.
@@ -65,7 +66,7 @@ All outgoing requests from the assessment service go through one module: `app/se
 - The container runs as a non-root user with a read-only file system.
 
 ## 3.6 Tests
-A dedicated test suite covers: private IPs, IPv6 forms, decimal and octal IP notation, DNS names that resolve to private addresses, redirects to internal addresses, rebinding attempts, oversized responses and slow responses. These tests run in CI and must pass for every change.
+A dedicated test suite covers: private IPs, IPv6 forms, decimal and octal IP notation, DNS names that resolve to private addresses, redirects to internal addresses, rebinding attempts, fallback to the next address, oversized responses and slow responses. These tests run in CI and must pass for every change.
 
 ## 3.7 Results back to the web app
 - The callback route (`/api/internal/assessments/[id]/result`) accepts a request only with a valid HMAC signature over the timestamp and the exact body, at most 5 minutes old; the body is read up to 1 MB (with or without Content-Length), then validated with Zod. It must also be reachable only from the private network (hosting setup, M7).

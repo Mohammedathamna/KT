@@ -213,6 +213,68 @@ async def test_connection_errors_are_reported_without_details_of_the_network() -
     assert caught.value.code == "UNREACHABLE"
 
 
+PUBLIC_V6 = "2606:2800:21f:cb07:6820:80da:af6b:8b2c"
+
+
+async def test_tries_ipv4_before_ipv6() -> None:
+    seen: list[str] = []
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        seen.append(request.url.host)
+        return html()
+
+    async with client({"example.com": [PUBLIC_V6, PUBLIC]}, handler) as http:
+        response = await http.get("https://example.com/")
+    assert seen == [PUBLIC]
+    assert response.address == PUBLIC
+
+
+@pytest.mark.parametrize(
+    "failure",
+    [httpx2.ConnectTimeout("timed out"), httpx2.ConnectError("network is unreachable")],
+)
+async def test_falls_back_to_the_next_address_when_one_cannot_be_reached(failure: Exception) -> None:
+    seen: list[str] = []
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        seen.append(request.url.host)
+        if request.url.host == PUBLIC:
+            raise failure
+        return html()
+
+    async with client({"example.com": [PUBLIC, PUBLIC_V6]}, handler) as http:
+        response = await http.get("https://example.com/")
+    assert seen == [PUBLIC, PUBLIC_V6]
+    assert response.address == PUBLIC_V6
+    assert response.status == 200
+
+
+async def test_reports_the_last_failure_when_no_address_answers() -> None:
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        if request.url.host == PUBLIC:
+            raise httpx2.ConnectError("connection refused")
+        raise httpx2.ConnectTimeout("timed out")
+
+    async with client({"example.com": [PUBLIC_V6, PUBLIC]}, handler) as http:
+        with pytest.raises(FetchFailed) as caught:
+            await http.get("https://example.com/")
+    assert caught.value.code == "TIMEOUT"
+
+
+async def test_tls_errors_do_not_try_another_address() -> None:
+    seen: list[str] = []
+
+    def handler(request: httpx2.Request) -> httpx2.Response:
+        seen.append(request.url.host)
+        raise httpx2.ConnectError("[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed")
+
+    async with client({"example.com": [PUBLIC, PUBLIC_2]}, handler) as http:
+        with pytest.raises(FetchFailed) as caught:
+            await http.get("https://example.com/")
+    assert caught.value.code == "TLS_ERROR"
+    assert seen == [PUBLIC]
+
+
 async def test_requests_to_one_host_are_spaced_out() -> None:
     throttle = HostThrottle(per_second=20)
     loop = asyncio.get_running_loop()

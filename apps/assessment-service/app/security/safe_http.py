@@ -5,8 +5,10 @@ checks the imports. For each request this module:
 
 1. normalizes and checks the URL (`url_guard.normalize_url`);
 2. resolves the hostname itself and checks **every** address (`url_guard.check_address`);
-3. connects to the checked address, keeping the hostname for TLS (SNI and certificate
-   check) and the Host header, so DNS cannot change between the check and the connection;
+3. connects to a checked address, keeping the hostname for TLS (SNI and certificate
+   check) and the Host header, so DNS cannot change between the check and the connection.
+   IPv4 addresses are tried first; when an address cannot be connected to, the next
+   checked address is tried, all within the request's time limit;
 4. follows redirects itself, at most 5, repeating 1-3 for each one;
 5. stops reading at the size limit, accepts only expected content types, and keeps to the
    time limits (connect 5 s, whole request 15 s by default).
@@ -177,29 +179,37 @@ class SafeHttpClient:
             raise UrlRejected("DNS_NO_ADDRESS", target.host)
         for address in addresses:
             check_address(address)  # every address, not only the one we use
-        address = addresses[0]
 
         await self._throttle.wait(target.host)
-        netloc = f"[{address}]" if ":" in address else address
-        request = self._client.build_request(
-            "GET",
-            f"{target.scheme}://{netloc}{target.path_and_query}",
-            headers={**extra_headers, "Host": target.host},
-            extensions={"sni_hostname": target.host},
-        )
-        try:
-            response = await self._client.send(request, stream=True)
-        except httpx2.TimeoutException as error:
-            raise FetchFailed("TIMEOUT") from error
-        except httpx2.ConnectError as error:
-            message = str(error).lower()
-            code: FetchErrorCode = (
-                "TLS_ERROR" if "ssl" in message or "certificate" in message else "UNREACHABLE"
+        candidates = _connection_order(addresses)
+        for index, address in enumerate(candidates):
+            is_last = index == len(candidates) - 1
+            netloc = f"[{address}]" if ":" in address else address
+            request = self._client.build_request(
+                "GET",
+                f"{target.scheme}://{netloc}{target.path_and_query}",
+                headers={**extra_headers, "Host": target.host},
+                extensions={"sni_hostname": target.host},
             )
-            raise FetchFailed(code) from error
-        except (httpx2.RemoteProtocolError, httpx2.LocalProtocolError, httpx2.ReadError) as error:
-            raise FetchFailed("PROTOCOL_ERROR") from error
-        return response, address
+            try:
+                response = await self._client.send(request, stream=True)
+            except httpx2.ConnectTimeout as error:
+                if is_last:
+                    raise FetchFailed("TIMEOUT") from error
+                continue  # this address cannot be reached from here: try the next one
+            except httpx2.TimeoutException as error:
+                raise FetchFailed("TIMEOUT") from error
+            except httpx2.ConnectError as error:
+                message = str(error).lower()
+                if "ssl" in message or "certificate" in message:
+                    raise FetchFailed("TLS_ERROR") from error
+                if is_last:
+                    raise FetchFailed("UNREACHABLE") from error
+                continue
+            except (httpx2.RemoteProtocolError, httpx2.LocalProtocolError, httpx2.ReadError) as error:
+                raise FetchFailed("PROTOCOL_ERROR") from error
+            return response, address
+        raise AssertionError("unreachable: candidates is never empty")
 
     async def _read(
         self,
@@ -242,6 +252,15 @@ class SafeHttpClient:
             redirects=hops,
             elapsed_ms=int((time.monotonic() - started) * 1000),
         )
+
+
+def _connection_order(addresses: list[str]) -> list[str]:
+    """IPv4 addresses first, each family in resolver order.
+
+    Production drops IPv6 from the scanner (decision 0016) and many networks have no working
+    IPv6, so an IPv6-first site would otherwise fail where its IPv4 address answers.
+    """
+    return [a for a in addresses if ":" not in a] + [a for a in addresses if ":" in a]
 
 
 def _charset(content_type: str) -> str:
