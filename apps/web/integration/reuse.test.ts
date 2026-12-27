@@ -17,6 +17,7 @@ async function measured(normalizedUrl: string, hoursAgo: number, isPartial = fal
       locale: "en",
       isPartial,
       measuredAt: new Date(now - hoursAgo * 3600_000),
+      expiresAt: new Date(now + 24 * 3600_000), // Nobody asked for the report.
       accessTokenHash: randomUUID().replaceAll("-", "").padEnd(64, "0"),
     },
   });
