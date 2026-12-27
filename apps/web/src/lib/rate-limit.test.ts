@@ -1,5 +1,4 @@
 import { describe, expect, it, vi } from "vitest";
-import { signInAccountRateLimitKey } from "@/modules/identity/rate-limit-keys";
 import { consumeRateLimit, LocalWindows, type RateLimitRule, rateLimits } from "./rate-limit";
 
 const logged: unknown[][] = [];
@@ -47,7 +46,7 @@ describe("consumeRateLimit", () => {
 
   it("still slows down password guessing against one account in an outage", async () => {
     const options = using(down);
-    const key = signInAccountRateLimitKey("owner@example.com");
+    const key = "signin:account:0123456789abcdef"; // A hash: identity/rate-limit-keys.test.ts.
     expect(await countAllowed(20, () => consumeRateLimit(key, rateLimits.signInPerAccount, options))).toBe(5);
   });
 

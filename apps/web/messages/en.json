@@ -590,7 +590,7 @@
         },
         "limits": {
           "title": "Limits",
-          "body": "For one assessment the scanner reads at most 50 pages of the same website, makes at most 2 requests per second, reads at most 5 MB per page and stops after 2 minutes. A website is assessed from the public form at most once every 24 hours."
+          "body": "For one assessment the scanner reads at most 50 pages of the same website, makes at most 2 requests per second, reads at most 5 MB per page and stops after 2 minutes. The limit of 2 requests per second holds for all assessments of a website together. When a page address was fully assessed in the last 24 hours, the public form shows that result instead of reading the page again."
         },
         "identify": {
           "title": "How to recognize it",
