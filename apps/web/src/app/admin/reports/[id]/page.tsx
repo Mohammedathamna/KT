@@ -5,7 +5,7 @@ import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { Alert, ArrowBackIcon, LocalTime } from "@/components/ui";
 import { hasPermission, requireAdminPage } from "@/modules/identity";
-import { getReportForReview, ReportActionsPanel, ReportEditForm, ReportView } from "@/modules/reports";
+import { getReportForReview, ReportActionsPanel, ReportEditForm, ReportView, sendProblemOf, workState } from "@/modules/reports";
 
 interface PageProps {
   params: Promise<{ id: string }>;
@@ -111,7 +111,14 @@ export default async function ReportReviewPage({ params }: PageProps) {
               ) : null}
             </p>
             {canReview ? (
-              <ReportActionsPanel reportId={report.id} status={report.status} hasActiveLink={activeLink} />
+              <ReportActionsPanel
+                reportId={report.id}
+                status={report.status}
+                hasActiveLink={activeLink}
+                work={workState(report, now)}
+                sendProblem={sendProblemOf(report.failureReason)}
+                sentAt={report.sentAt?.toISOString() ?? null}
+              />
             ) : (
               <p className="text-sm text-slate">{t("report.readOnly")}</p>
             )}

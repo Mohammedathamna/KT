@@ -15,6 +15,8 @@ export async function register(): Promise<void> {
     const Sentry = await import("@sentry/nextjs");
     const { sentryPrivacyOptions } = await import("@/lib/sentry");
     Sentry.init({ dsn: env.SENTRY_DSN, environment: env.APP_ENV, ...sentryPrivacyOptions });
+    const { setErrorReporter } = await import("@/lib/logger");
+    setErrorReporter((error) => void Sentry.captureException(error));
   }
 }
 

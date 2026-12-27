@@ -53,22 +53,23 @@ model User {
   createdAt        DateTime      @default(now())
   updatedAt        DateTime      @updatedAt
 
-  permissions     StaffPermission[]
-  memberships     OrganizationMember[]
-  sessions        Session[]
-  accounts        Account[]
-  twoFactors      TwoFactor[]
-  auditLogs       AuditLog[]
-  assignedLeads   Lead[]               @relation("LeadAssignee")
-  activities      Activity[]
-  assessments     Assessment[]         @relation("AssessmentRequester")
-  editedReports   AIReport[]           @relation("ReportEditor")
-  approvedReports AIReport[]           @relation("ReportApprover")
-  proposals       Proposal[]           @relation("ProposalCreator")
-  scanOptOuts     ScanOptOut[]         @relation("ScanOptOutCreator")
-  ownedProjects   Project[]            @relation("ProjectOwner")
-  assignedTasks   ProjectTask[]        @relation("TaskAssignee")
-  projectNotes    ProjectNote[]
+  permissions         StaffPermission[]
+  memberships         OrganizationMember[]
+  sessions            Session[]
+  accounts            Account[]
+  twoFactors          TwoFactor[]
+  auditLogs           AuditLog[]
+  assignedLeads       Lead[]               @relation("LeadAssignee")
+  activities          Activity[]
+  assessments         Assessment[]         @relation("AssessmentRequester")
+  editedReports       AIReport[]           @relation("ReportEditor")
+  approvedReports     AIReport[]           @relation("ReportApprover")
+  requestedReportWork AIReport[]           @relation("ReportWorkRequester")
+  proposals           Proposal[]           @relation("ProposalCreator")
+  scanOptOuts         ScanOptOut[]         @relation("ScanOptOutCreator")
+  ownedProjects       Project[]            @relation("ProjectOwner")
+  assignedTasks       ProjectTask[]        @relation("TaskAssignee")
+  projectNotes        ProjectNote[]
 
   @@index([platformRole])
 }
@@ -657,35 +658,52 @@ enum ReportStatus {
 
 /// One report per assessment, written in the assessment's language. Regenerating replaces the content.
 model AIReport {
-  id              String       @id @default(uuid(7)) @db.Uuid
-  assessmentId    String       @unique @db.Uuid
-  locale          Locale
-  status          ReportStatus @default(GENERATING)
+  id                String       @id @default(uuid(7)) @db.Uuid
+  assessmentId      String       @unique @db.Uuid
+  locale            Locale
+  status            ReportStatus @default(GENERATING)
   /// Validated structured output (schema report-2026.1), edited by the team before sending.
-  content         Json?
+  content           Json?
   /// The AI version before the first edit (correction-rate KPI). Null while unedited.
-  originalContent Json?
+  originalContent   Json?
   /// Claude model ID, or "template" for the built-in writer without AI.
-  model           String?
-  promptVersion   String?
+  model             String?
+  promptVersion     String?
   /// Input and output tokens of the model calls (cost tracking).
-  usage           Json         @default("{}")
+  usage             Json         @default("{}")
   /// Why generation failed: a check name, never model output or personal data.
-  failureReason   String?
-  generatedAt     DateTime?
-  editedById      String?      @db.Uuid
-  editedAt        DateTime?
-  approvedById    String?      @db.Uuid
-  approvedAt      DateTime?
-  sentAt          DateTime?
-  createdAt       DateTime     @default(now())
-  updatedAt       DateTime     @updatedAt
+  failureReason     String?
+  generatedAt       DateTime?
+  editedById        String?      @db.Uuid
+  editedAt          DateTime?
+  approvedById      String?      @db.Uuid
+  approvedAt        DateTime?
+  sentAt            DateTime?
+  /// Work the report waits for (decision 0018): writing while GENERATING, sending while APPROVED.
+  /// Saved with the status, so it survives a lost queue. Null: nothing to do, or it was given up.
+  workRequestedAt   DateTime?
+  /// The team member who asked for a rewrite; null for automatic work.
+  workRequestedById String?      @db.Uuid
+  /// When the work was last handed to the queue. Null: not yet (queue unavailable).
+  workQueuedAt      DateTime?
+  /// How often a worker started this work.
+  workAttempts      Int          @default(0)
+  /// The worker doing it now; only the holder may store a result. Expires if the worker dies.
+  leaseToken        String?      @db.Uuid
+  leaseUntil        DateTime?
+  /// Set right before the email is handed to the mail server, cleared if it was refused. Still
+  /// set without SENT: nobody knows whether it went out, so it is never sent again by itself.
+  deliveryStartedAt DateTime?
+  createdAt         DateTime     @default(now())
+  updatedAt         DateTime     @updatedAt
 
-  assessment Assessment        @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
-  editedBy   User?             @relation("ReportEditor", fields: [editedById], references: [id], onDelete: SetNull)
-  approvedBy User?             @relation("ReportApprover", fields: [approvedById], references: [id], onDelete: SetNull)
-  shareLinks ReportShareLink[]
+  assessment      Assessment        @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  editedBy        User?             @relation("ReportEditor", fields: [editedById], references: [id], onDelete: SetNull)
+  approvedBy      User?             @relation("ReportApprover", fields: [approvedById], references: [id], onDelete: SetNull)
+  workRequestedBy User?             @relation("ReportWorkRequester", fields: [workRequestedById], references: [id], onDelete: SetNull)
+  shareLinks      ReportShareLink[]
 
+  @@index([workRequestedAt])
   @@index([status, createdAt])
 }
 

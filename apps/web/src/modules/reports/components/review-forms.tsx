@@ -8,8 +8,10 @@ import {
   editReportAction,
   type ReportActionState,
   regenerateReportAction,
+  retryReportAction,
   revokeReportLinksAction,
 } from "../actions";
+import type { SendProblem, WorkState } from "../rules";
 import type { ReportContent } from "../schemas";
 
 function Result({ state }: { state: ReportActionState }) {
@@ -83,11 +85,19 @@ export function ReportEditForm({ reportId, content, dir }: { reportId: string; c
   );
 }
 
-function OneButton({ reportId, action, label, variant }: { reportId: string; action: typeof regenerateReportAction; label: string; variant?: "secondary" }) {
+function OneButton({ reportId, action, label, variant, shownSentAt }: {
+  reportId: string;
+  action: typeof regenerateReportAction;
+  label: string;
+  variant?: "secondary";
+  /** What this page showed as the last sending, so an old page cannot send the report twice. */
+  shownSentAt?: string;
+}) {
   const [state, formAction, pending] = useActionState<ReportActionState, FormData>(action, { status: "idle" });
   return (
     <form action={formAction} className="flex flex-col gap-2">
       <input type="hidden" name="reportId" value={reportId} />
+      {shownSentAt ? <input type="hidden" name="shownSentAt" value={shownSentAt} /> : null}
       <Result state={state} />
       <Button type="submit" {...(variant ? { variant } : {})} className="w-fit" disabled={pending} aria-disabled={pending}>
         {label}
@@ -96,12 +106,27 @@ function OneButton({ reportId, action, label, variant }: { reportId: string; act
   );
 }
 
-export function ReportActionsPanel({ reportId, status, hasActiveLink }: { reportId: string; status: string; hasActiveLink: boolean }) {
+export function ReportActionsPanel({ reportId, status, hasActiveLink, work, sendProblem, sentAt }: {
+  reportId: string;
+  status: string;
+  hasActiveLink: boolean;
+  work: WorkState;
+  sendProblem: SendProblem | null;
+  /** ISO time of the last sending, or null. */
+  sentAt: string | null;
+}) {
   const t = useTranslations("admin.report");
+  const kind = status === "APPROVED" ? "sending" : "writing";
   return (
     <div className="flex flex-col gap-4">
+      {work !== "none" ? (
+        <Alert tone={work === "running" || work === "queued" ? "info" : "error"}>
+          {work === "stopped" && sendProblem ? t(`sendProblems.${sendProblem}`) : t(`work.${kind}.${work}`)}
+        </Alert>
+      ) : null}
+      {work === "waiting" || work === "stopped" ? <OneButton reportId={reportId} action={retryReportAction} label={t("retry")} /> : null}
       {status === "DRAFT" ? <OneButton reportId={reportId} action={approveAndSendReportAction} label={t("approveAndSend")} /> : null}
-      {status === "SENT" ? <OneButton reportId={reportId} action={approveAndSendReportAction} label={t("sendAgain")} variant="secondary" /> : null}
+      {status === "SENT" ? <OneButton reportId={reportId} action={approveAndSendReportAction} label={t("sendAgain")} variant="secondary" shownSentAt={sentAt ?? ""} /> : null}
       {status === "DRAFT" || status === "FAILED" ? <OneButton reportId={reportId} action={regenerateReportAction} label={t("regenerate")} variant="secondary" /> : null}
       {hasActiveLink ? <OneButton reportId={reportId} action={revokeReportLinksAction} label={t("revoke")} variant="secondary" /> : null}
     </div>
