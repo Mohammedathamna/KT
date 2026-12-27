@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import QRCode from "qrcode";
 import { z } from "zod";
 import { logger } from "@/lib/logger";
-import { consumeRateLimit, rateLimits } from "@/lib/rate-limit";
+import { consumeRateLimit, type RateLimitRule, rateLimits } from "@/lib/rate-limit";
 import { requestContextFromHeaders } from "@/lib/request-context";
 import { recordAudit } from "@/modules/audit";
 import { getAuth } from "./auth";
@@ -43,7 +43,7 @@ const codeSchema = z.object({
     .pipe(z.string().regex(/^(\d{6}|[A-Za-z0-9-]{8,24})$/)),
 });
 
-async function isRateLimited(keys: string[], rule: { windowSeconds: number; max: number }): Promise<boolean> {
+async function isRateLimited(keys: string[], rule: RateLimitRule): Promise<boolean> {
   const results = await Promise.all(keys.map((key) => consumeRateLimit(key, rule)));
   return results.some((result) => !result.allowed);
 }
