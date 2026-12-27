@@ -9,8 +9,8 @@
 # - edge:       Caddy and the web app. Caddy is the only service with public ports.
 # - web:        web app, web worker, PostgreSQL, web Redis, backup job. Has internet access
 #               (email, Claude API, Sentry, object storage).
-# - assessment: internal only (no internet): web app, assessment API and worker, their Redis,
-#               SeaweedFS. The web app calls the API here and receives result callbacks here.
+# - assessment: internal only (no internet): web app and worker, assessment API and worker, their
+#               Redis, SeaweedFS. The web app calls the API here and receives result callbacks here.
 # - scan:       the only internet route of the assessment API and worker. egress-firewall.sh
 #               drops traffic from this network to private and internal addresses.
 # The assessment service has no route to PostgreSQL.
@@ -127,6 +127,7 @@ services:
     <<: *hardening
     image: ${KT_IMAGE_PREFIX:-ghcr.io/mohammedathamna/keep-track}/web:${KT_VERSION}
     environment: *web-env
+    cap_drop: [ALL]
     depends_on:
       postgres:
         condition: service_healthy
@@ -138,12 +139,16 @@ services:
     <<: *hardening
     image: ${KT_IMAGE_PREFIX:-ghcr.io/mohammedathamna/keep-track}/worker:${KT_VERSION}
     environment: *web-env
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
-    networks: [web]
+    # assessment: its sweep sends and polls assessments (decision 0012).
+    networks: [web, assessment]
 
   redis-assessment:
     <<: *hardening
@@ -195,7 +200,12 @@ services:
     tmpfs: [/tmp]
     cap_drop: [ALL]
     healthcheck:
-      disable: true
+      # The worker writes this record to its Redis every minute.
+      test: ["CMD", "arq", "--check", "app.worker.WorkerSettings"]
+      interval: 60s
+      timeout: 15s
+      start_period: 30s
+      retries: 3
     volumes:
       - /srv/keep-track/geo:/srv/geo:ro
     depends_on:
@@ -231,6 +241,9 @@ networks:
   web:
   assessment:
     internal: true
+    driver_opts:
+      # Named so that egress-firewall.sh can keep the scanner away from the host on it too.
+      com.docker.network.bridge.name: kt-assessment
   scan:
     driver: bridge
     driver_opts:

@@ -13,9 +13,10 @@ checkin in_progress
 
 restic cat config >/dev/null 2>&1 || restic init
 
-# Custom format: compressed, restored with pg_restore. Streamed straight into restic.
-pg_dump --format=custom --no-owner --no-privileges \
-  | restic backup --stdin --stdin-filename database.dump --tag database --host keep-track
+# Custom format: compressed, restored with pg_restore. restic runs pg_dump itself: when the dump
+# fails, restic fails too and stores nothing, so a cut-off dump never becomes the latest backup.
+restic backup --stdin-from-command --stdin-filename database.dump --tag database --host keep-track \
+  -- pg_dump --format=custom --no-owner --no-privileges
 
 restic backup /seaweedfs --tag objects --host keep-track
 

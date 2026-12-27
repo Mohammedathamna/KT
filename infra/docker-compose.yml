@@ -5,8 +5,8 @@
 #
 # Networks mirror production isolation (docs/ARCHITECTURE.md section 12):
 # - "web" network: web app, web worker, PostgreSQL and the web Redis.
-# - "assessment" network: assessment API, assessment worker, their own Redis, and the web app
-#   (which calls the API and receives callbacks).
+# - "assessment" network: assessment API, assessment worker, their own Redis, the web app
+#   and its worker (which call the API; the web app receives callbacks).
 # The assessment service has no route to PostgreSQL.
 #
 # Long-running services restart on failure (restart: unless-stopped), e.g. a worker that
@@ -147,7 +147,8 @@ services:
         condition: service_completed_successfully
       redis:
         condition: service_healthy
-    networks: [web]
+    # assessment: its sweep sends and polls assessments (decision 0012).
+    networks: [web, assessment]
 
   assessment-api:
     restart: unless-stopped
@@ -186,7 +187,11 @@ services:
     command: ["arq", "app.worker.WorkerSettings"]
     environment: *assessment-env
     healthcheck:
-      disable: true
+      test: ["CMD", "arq", "--check", "app.worker.WorkerSettings"]
+      interval: 60s
+      timeout: 15s
+      start_period: 30s
+      retries: 3
     volumes:
       - ./data:/srv/geo:ro
     depends_on:
