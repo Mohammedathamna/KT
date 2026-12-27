@@ -156,6 +156,16 @@ pnpm contract:generate
 
 Commit both `apps/assessment-service/openapi.json` and `packages/assessment-contract/src/schema.ts`.
 
+## Integration tests
+
+These test report writing and sending against a real PostgreSQL and Redis (decision 0018). They create their own database, named after yours with `_integration_test` at the end, and never touch your data.
+
+```powershell
+pnpm --filter @keep-track/web test:integration
+```
+
+The scanner's shared limit runs against a real Redis when `TEST_REDIS_URL` is set (locally `redis://127.0.0.1:6380/15`). The firewall and deploy scripts are tested inside a throw-away container with `infra/production/tests/egress-test.sh` (Git Bash or Linux, needs Docker).
+
 ## End-to-end and accessibility tests (Playwright)
 
 These run against the production build, in English and Arabic, on a desktop and a mobile viewport, and include the axe accessibility check. Our Work reads the database, so PostgreSQL must be running, migrated and seeded (section 3); the tests use `DATABASE_URL` from `apps/web/.env`. To use a browser you already have instead of downloading one, set `PLAYWRIGHT_CHANNEL`:

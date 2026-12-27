@@ -57,12 +57,14 @@ All outgoing requests from the assessment service go through one module: `app/se
 - Connect timeout 5 s, total timeout per request 15 s, whole assessment 120 s.
 - Maximum response size 5 MB; reading stops after that.
 - Only text/html and a few expected content types are parsed.
-- Maximum 50 URLs per assessment, same site only, at most 2 requests per second to the same host.
+- Maximum 50 URLs per assessment, same site only.
+- At most 2 requests per second to the same host, counted in Redis for all assessments and workers together (decision 0018). A request waits at most 30 s for its turn. Without Redis, each worker process keeps the limit by itself.
 - User agent identifies Keep Track and links to a page explaining the scanner.
 
 ## 3.5 Network layer (second line of defense)
 - The assessment worker runs in its own network with no route to the database, the web app's internal network or the cloud metadata service.
-- Its outbound traffic passes an egress filter that blocks the ranges in 3.2, even if application code has a bug.
+- Its outbound traffic passes an egress filter that blocks the ranges in 3.2 and the server itself, even if application code has a bug.
+- The filter is active before the scanner starts, after a reboot and in every deploy. It also cuts connections that were already open. Every deploy checks it from inside the scanner (decision 0018).
 - The container runs as a non-root user with a read-only file system.
 
 ## 3.6 Tests
@@ -80,17 +82,24 @@ A dedicated test suite covers: private IPs, IPv6 forms, decimal and octal IP not
 | Public assessment requests per IP | 5 per hour, 20 per day |
 | Report requests per email | 3 per day (the assessment form asks for no email, decision 0017) |
 | Report requests per IP | 10 per hour |
-| Assessments for the same website (public) | 1 per 24 hours; a recent result is reused |
+| Assessments of the same page address (public) | 1 complete result per 24 hours, then reused (decision 0012). Other paths of the website are measured; the per-IP limits and the 2 requests per second (3.4) still apply |
 | Contact and consultation forms per IP | 10 per hour |
 | Sign-in attempts | 5 per 15 minutes per account and per IP, then a delay |
-| Global assessment concurrency | Fixed number of workers; queue length limit |
+| Global assessment concurrency | Fixed number of workers. The queue itself has no length limit yet; the limits above bound how fast it grows |
 
 - Bot protection on public forms (since M3, decision 0011): a hidden honeypot field and the per-IP limit always; Cloudflare Turnstile when its keys are set (required in production), verified on the server and failing closed.
 - A list of hosts whose owners asked not to be assessed (since M7, admin page "Websites not to assess", permission `assessments.write`).
   - It is checked when a request arrives, and again right before each job is sent to the assessment service. A job already waiting then fails with `OPTED_OUT`.
   - An entry covers the host and its subdomains; `www.` is ignored.
   - The scanner page (`/scanner`) tells owners how to ask.
-- Rate limits are stored in Redis and apply to the web app and the assessment service. In the web app they fail open (an unavailable Redis is logged, not a lockout) because Better Auth's account lockout (5 failed attempts, 15 minutes) still protects sign-in. The per-account key is a hash of the email, so Redis never holds addresses. The client address is the first `X-Forwarded-For` entry, which the reverse proxy in front of the app must set (M7).
+- Rate limits are stored in Redis and apply to the web app and the assessment service.
+  - The per-account key is a hash of the email, so Redis never holds addresses.
+  - The client address is the first `X-Forwarded-For` entry, which the reverse proxy in front of the app must set (M7).
+- When Redis is down or does not answer within 1 second, each web process counts for itself (decision 0018):
+  - the limit per visitor stays the same for every operation;
+  - anonymous operations also get a total for all visitors: 30 assessments per hour and 200 per day, 100 contact forms per hour, 100 report requests per hour;
+  - sign-in has no total, so a flood cannot lock the team out. Better Auth's account lockout (5 failed attempts, 15 minutes) protects it as well.
+  - The outage is logged and reaches Sentry, without the visitor's address.
 
 ## 4.1 What the assessment does and does not do
 
@@ -157,7 +166,7 @@ Anything beyond this list requires written authorization from the website owner,
 
 - Audit log (DATABASE.md 4.7) records at least (M3 records sign-ins, two-factor setup, lead creation, status, assignment and follow-up changes): sign-ins of platform users, role and permission changes, lead status changes, report approval and sending, proposal status changes, lead conversion with every website, assessment and proposal moved to the organization (`ownership.changed`), project changes (M6, decision 0015), data exports, deletion of records, changes to case studies and services, and access granted to customer organizations.
 - Application logs are structured JSON with a request ID across both services. Passwords, tokens, secrets, full report contents and personal data are never logged.
-- Sentry in both apps, with personal data scrubbing enabled.
+- Sentry in both apps, with personal data scrubbing enabled. Logged errors reach it with the fixed log message, the error's class and code, and the place in the code, never with the error's own text (decision 0018).
 - Alerts: repeated SSRF blocks from one source, failed sign-in bursts, callback signature failures, queue backlog, error rate increases.
 
 # 12. Privacy
@@ -181,8 +190,8 @@ Status on 2026-12-14 (M7). How to check each item on the server: OPERATIONS.md s
 
 - [x] SSRF test suite passes in CI (`test_url_guard.py`, `test_http_boundary.py`, `test_safe_http.py`).
 - [ ] Egress filter verified from the deployed assessment worker (internal addresses unreachable).
-  - `egress-firewall.sh` was tested locally on Docker test networks: public addresses open; metadata, gateway and Docker addresses blocked.
-  - Still to run: `check-egress.sh` on the server.
+  - The firewall, deploy and check scripts are tested in CI with a real Docker inside a container, including a reboot (`infra/production/tests/egress-test.sh`).
+  - Still to run on the server: a deploy (it runs `check-egress.sh`) and a reboot followed by `check-egress.sh`.
 - [x] Two-factor authentication enforced for all platform users (since M3).
 - [ ] Organization isolation tests pass.
   - No organization user can sign in before the customer portal (Phase 3), so there is nothing to isolate yet.

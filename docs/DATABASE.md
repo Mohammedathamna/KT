@@ -197,6 +197,10 @@ Created in M4 (decision 0012, migration `20261214120000_websites_and_assessments
 | usage | json | input and output tokens and attempts (cost tracking) |
 | failureReason | string nullable | the check that failed; never model output or personal data |
 | approvedById / approvedAt / sentAt | nullable | review and sending |
+| workRequestedAt / workRequestedById | nullable | writing or sending still to do (decision 0018); null when done or given up |
+| workQueuedAt / workAttempts | | last handed to the queue; how often a worker started it |
+| leaseToken / leaseUntil | nullable | the worker doing it now |
+| deliveryStartedAt | nullable | set just before the email is sent; still set without SENT means nobody knows whether it went out |
 
 Created in M5 (decision 0013, migration `20261214150000_ai_reports`). One report per assessment (unique `assessmentId`), in the assessment's language; regenerating replaces the content. `model` is the Claude model that answered, or `template` for the built-in writer.
 
