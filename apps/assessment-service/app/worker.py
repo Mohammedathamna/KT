@@ -21,6 +21,7 @@ from app.observability import init_sentry
 from app.pipeline.run import Dependencies, run_assessment
 from app.quota.pagespeed import PageSpeedQuota
 from app.security.safe_http import SafeHttpClient, user_agent
+from app.security.throttle import SharedHostThrottle
 from app.settings import get_settings
 from app.storage.objects import ObjectStorage, StorageError
 
@@ -66,13 +67,17 @@ async def startup(ctx: dict[str, Any]) -> None:
     configure_logging(settings.log_level, settings.app_env)
     init_sentry(settings)
     redis: Redis = ctx["redis"]
+    # One for the process: concurrent assessments of a website share its request limit.
+    throttle = SharedHostThrottle(redis)
     ctx["deps"] = Dependencies(
         settings=settings,
         quota=PageSpeedQuota(
             redis, daily_quota=settings.pagespeed_daily_quota, per_second=settings.pagespeed_per_second
         ),
         storage=ObjectStorage(settings) if settings.storage_enabled else None,
-        client_factory=lambda: SafeHttpClient(user_agent=user_agent(str(settings.scanner_info_url))),
+        client_factory=lambda: SafeHttpClient(
+            user_agent=user_agent(str(settings.scanner_info_url)), throttle=throttle
+        ),
     )
     storage = ctx["deps"].storage
     if storage is not None and not await storage.ensure_bucket():
@@ -105,4 +110,6 @@ class WorkerSettings:
     # Pipeline (120 s) plus result delivery with its retries (about 2 minutes).
     job_timeout = 300
     keep_result = RESULT_SECONDS
+    # For the container health check (`arq --check`): the default record is only hourly.
+    health_check_interval = 60
     max_tries = 1

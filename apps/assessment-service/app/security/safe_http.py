@@ -11,7 +11,9 @@ checks the imports. For each request this module:
    checked address is tried, all within the request's time limit;
 4. follows redirects itself, at most 5, repeating 1-3 for each one;
 5. stops reading at the size limit, accepts only expected content types, and keeps to the
-   time limits (connect 5 s, whole request 15 s by default).
+   time limits (connect 5 s, whole request 15 s by default);
+6. waits for its turn, so that one host gets at most 2 requests per second (`throttle`). That
+   wait has its own limit and does not count as the website being slow.
 """
 
 import asyncio
@@ -25,6 +27,7 @@ from urllib.parse import urljoin
 import httpx2
 
 from app import __version__
+from app.security.throttle import HostBusy, HostThrottle, Throttle
 from app.security.url_guard import NormalizedUrl, UrlRejected, check_address, normalize_url
 
 USER_AGENT_PRODUCT = f"KeepTrackAssessment/{__version__}"
@@ -42,7 +45,9 @@ REQUEST_TIMEOUT_SECONDS = 15.0
 HTML_TYPES = ("text/html", "application/xhtml+xml")
 _REDIRECT_STATUSES = {301, 302, 303, 307, 308}
 
-FetchErrorCode = Literal["TIMEOUT", "UNREACHABLE", "TLS_ERROR", "TOO_MANY_REDIRECTS", "PROTOCOL_ERROR"]
+FetchErrorCode = Literal[
+    "TIMEOUT", "UNREACHABLE", "TLS_ERROR", "TOO_MANY_REDIRECTS", "PROTOCOL_ERROR", "THROTTLED"
+]
 
 Resolver = Callable[[str, int], Awaitable[list[str]]]
 
@@ -93,23 +98,6 @@ async def system_resolver(host: str, port: int) -> list[str]:
     return list(dict.fromkeys(str(info[4][0]) for info in infos))
 
 
-class HostThrottle:
-    """At most `per_second` requests to the same host (SECURITY.md 3.4: 2 per second)."""
-
-    def __init__(self, per_second: float = 2.0) -> None:
-        self._interval = 1.0 / per_second
-        self._next: dict[str, float] = {}
-        self._lock = asyncio.Lock()
-
-    async def wait(self, host: str) -> None:
-        async with self._lock:
-            now = time.monotonic()
-            start = max(now, self._next.get(host, now))
-            self._next[host] = start + self._interval
-        if start > now:
-            await asyncio.sleep(start - now)
-
-
 class SafeHttpClient:
     """Use as `async with SafeHttpClient() as client:`. One client per assessment."""
 
@@ -118,7 +106,7 @@ class SafeHttpClient:
         *,
         resolver: Resolver = system_resolver,
         transport: httpx2.AsyncBaseTransport | None = None,
-        throttle: HostThrottle | None = None,
+        throttle: Throttle | None = None,
         allow_ip_literal: bool = False,
         user_agent: str = USER_AGENT_PRODUCT,
     ) -> None:
@@ -154,9 +142,9 @@ class SafeHttpClient:
         target = normalize_url(url, allow_ip_literal=self._allow_ip_literal)
         hops: list[Hop] = []
         try:
-            async with asyncio.timeout(timeout_seconds):
+            async with asyncio.timeout(timeout_seconds) as limit:
                 while True:
-                    response, address = await self._send_once(target, headers or {})
+                    response, address = await self._send_once(target, headers or {}, limit)
                     location = response.headers.get("location")
                     if follow_redirects and response.status_code in _REDIRECT_STATUSES and location:
                         await response.aclose()
@@ -171,8 +159,22 @@ class SafeHttpClient:
         except TimeoutError as error:
             raise FetchFailed("TIMEOUT") from error
 
+    async def _wait_for_turn(self, host: str, limit: asyncio.Timeout) -> None:
+        """Waits for the host's next free slot, with the request's own time limit paused."""
+        loop = asyncio.get_running_loop()
+        deadline = limit.when()
+        remaining = None if deadline is None else deadline - loop.time()
+        limit.reschedule(None)
+        try:
+            await self._throttle.wait(host)
+        except HostBusy as error:
+            raise FetchFailed("THROTTLED") from error
+        finally:
+            if remaining is not None:
+                limit.reschedule(loop.time() + remaining)
+
     async def _send_once(
-        self, target: NormalizedUrl, extra_headers: dict[str, str]
+        self, target: NormalizedUrl, extra_headers: dict[str, str], limit: asyncio.Timeout
     ) -> tuple[httpx2.Response, str]:
         addresses = await self._resolver(target.host, target.port)
         if not addresses:
@@ -180,7 +182,7 @@ class SafeHttpClient:
         for address in addresses:
             check_address(address)  # every address, not only the one we use
 
-        await self._throttle.wait(target.host)
+        await self._wait_for_turn(target.host, limit)
         candidates = _connection_order(addresses)
         for index, address in enumerate(candidates):
             is_last = index == len(candidates) - 1

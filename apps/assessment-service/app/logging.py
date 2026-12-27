@@ -9,6 +9,7 @@ import sys
 from collections.abc import MutableMapping
 from typing import Any
 
+import sentry_sdk
 import structlog
 
 REDACTED_KEYS = frozenset(
@@ -46,6 +47,23 @@ def redact_processor(
     return event_dict
 
 
+def report_errors(
+    _logger: Any, method: str, event_dict: MutableMapping[str, Any]
+) -> MutableMapping[str, Any]:
+    """Sends logged errors to Sentry (it does nothing when Sentry is off).
+
+    Only the fixed log message and simple numbers and codes: never URLs, page content or an
+    error's own text (SECURITY.md sections 11 and 12).
+    """
+    if method in ("error", "exception", "critical"):
+        with sentry_sdk.new_scope() as scope:
+            for key in ("level_percent", "error", "assessment_id"):
+                if key in event_dict:
+                    scope.set_tag(key, str(event_dict[key])[:100])
+            sentry_sdk.capture_message(str(event_dict.get("event", "error")), level="error")
+    return event_dict
+
+
 def configure_logging(level: str = "INFO", app_env: str = "local") -> None:
     logging.basicConfig(format="%(message)s", stream=sys.stdout, level=level)
     structlog.configure(
@@ -54,6 +72,7 @@ def configure_logging(level: str = "INFO", app_env: str = "local") -> None:
             structlog.processors.add_log_level,
             structlog.processors.TimeStamper(fmt="iso", utc=True),
             redact_processor,
+            report_errors,
             structlog.processors.format_exc_info,
             structlog.processors.JSONRenderer(),
         ],
