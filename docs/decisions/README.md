@@ -33,7 +33,7 @@ Write a record for decisions about architecture, data ownership, security, langu
 | [0015](0015-proposals-conversion-and-projects.md) | Proposals, lead conversion and projects | Accepted | 2026-12-14 |
 | [0016](0016-production-hosting-and-operations.md) | Production hosting and operations | Accepted | 2026-12-14 |
 | [0017](0017-website-first-assessment-form.md) | Website first, contact details when the report is requested | Accepted | 2026-12-25 |
-| [0018](0018-reliability-under-failure.md) | Work and limits that survive failures | Proposed | 2026-12-27 |
+| [0018](0018-reliability-under-failure.md) | Work and limits that survive failures | Accepted | 2026-12-27 |
 
 ## Template
 

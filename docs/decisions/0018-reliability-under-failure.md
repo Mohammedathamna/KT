@@ -1,8 +1,8 @@
 # 0018. Work and limits that survive failures
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-12-27
-- **Decided by:** Engineering proposal from the security and reliability review of commit `e633f3c`; waits for the founder's approval.
+- **Decided by:** Engineering proposal from the security and reliability review of commit `e633f3c`. The founder approved it on 2026-12-29.
 
 ## Context
 
