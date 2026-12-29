@@ -4,7 +4,8 @@ No other module may create an HTTP client for those addresses: tests/test_http_b
 checks the imports. For each request this module:
 
 1. normalizes and checks the URL (`url_guard.normalize_url`);
-2. resolves the hostname itself and checks **every** address (`url_guard.check_address`);
+2. resolves the hostname itself and checks **every** address (`url_guard.check_address`); a
+   DNS server that does not answer is not the same as a name that does not exist;
 3. connects to a checked address, keeping the hostname for TLS (SNI and certificate
    check) and the Host header, so DNS cannot change between the check and the connection.
    IPv4 addresses are tried first; when an address cannot be connected to, the next
@@ -25,10 +26,13 @@ from typing import Literal
 from urllib.parse import urljoin
 
 import httpx2
+import structlog
 
 from app import __version__
 from app.security.throttle import HostBusy, HostThrottle, Throttle
 from app.security.url_guard import NormalizedUrl, UrlRejected, check_address, normalize_url
+
+log = structlog.get_logger()
 
 USER_AGENT_PRODUCT = f"KeepTrackAssessment/{__version__}"
 
@@ -46,7 +50,13 @@ HTML_TYPES = ("text/html", "application/xhtml+xml")
 _REDIRECT_STATUSES = {301, 302, 303, 307, 308}
 
 FetchErrorCode = Literal[
-    "TIMEOUT", "UNREACHABLE", "TLS_ERROR", "TOO_MANY_REDIRECTS", "PROTOCOL_ERROR", "THROTTLED"
+    "TIMEOUT",
+    "UNREACHABLE",
+    "TLS_ERROR",
+    "TOO_MANY_REDIRECTS",
+    "PROTOCOL_ERROR",
+    "THROTTLED",
+    "DNS_UNAVAILABLE",
 ]
 
 Resolver = Callable[[str, int], Awaitable[list[str]]]
@@ -88,14 +98,38 @@ class SafeResponse:
         return self.body.decode(_charset(self.content_type), errors="replace")
 
 
+DNS_TRIES = 3
+DNS_RETRY_SECONDS = 0.3
+DNS_TOTAL_SECONDS = 8.0
+"""Shorter than the web app's limit for `/v1/url-check` (10 s)."""
+# The answer "there is no such name, or it has no address". Everything else is a DNS problem.
+_NO_ADDRESS = {socket.EAI_NONAME, getattr(socket, "EAI_NODATA", socket.EAI_NONAME)}
+
+
 async def system_resolver(host: str, port: int) -> list[str]:
-    """Every address the system resolver returns for `host`."""
+    """Every address the system resolver returns for `host`. Empty when it has none.
+
+    Raises `FetchFailed("DNS_UNAVAILABLE")` when DNS gave no answer, also after trying again.
+    """
     loop = asyncio.get_running_loop()
+    reason = "timeout"
     try:
-        infos = await loop.getaddrinfo(host, port, type=socket.SOCK_STREAM)
-    except socket.gaierror:
-        return []
-    return list(dict.fromkeys(str(info[4][0]) for info in infos))
+        async with asyncio.timeout(DNS_TOTAL_SECONDS):
+            for attempt in range(DNS_TRIES):
+                if attempt:
+                    await asyncio.sleep(DNS_RETRY_SECONDS)
+                try:
+                    infos = await loop.getaddrinfo(host, port, type=socket.SOCK_STREAM)
+                except socket.gaierror as error:
+                    if error.errno in _NO_ADDRESS:
+                        return []
+                    reason = str(error.errno)
+                else:
+                    return list(dict.fromkeys(str(info[4][0]) for info in infos))
+    except TimeoutError:
+        reason = "timeout"
+    log.warning("dns lookup failed", reason=reason)
+    raise FetchFailed("DNS_UNAVAILABLE")
 
 
 class SafeHttpClient:

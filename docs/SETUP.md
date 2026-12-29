@@ -158,7 +158,7 @@ Commit both `apps/assessment-service/openapi.json` and `packages/assessment-cont
 
 ## Integration tests
 
-These test report writing and sending against a real PostgreSQL and Redis (decision 0018). They create their own database, named after yours with `_integration_test` at the end, and never touch your data.
+These test report writing and sending (decision 0018), the 24-hour reuse and the assessment form against a real PostgreSQL and Redis. They create their own database, named after yours with `_integration_test` at the end, and never touch your data.
 
 ```powershell
 pnpm --filter @keep-track/web test:integration

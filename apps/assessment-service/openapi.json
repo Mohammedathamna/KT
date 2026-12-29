@@ -951,6 +951,9 @@
               }
             },
             "description": "Validation Error"
+          },
+          "503": {
+            "description": "DNS gave no answer: the address could not be checked now."
           }
         },
         "security": [

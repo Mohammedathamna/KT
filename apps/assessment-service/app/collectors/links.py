@@ -2,7 +2,8 @@
 
 At most 50 links, depth 1 (links found on the homepage only), through the safe client and its
 limit of 2 requests per second per host. Bodies are not read. A link whose turn did not come in
-time was not checked: it is left out, never reported as broken.
+time, or whose name DNS did not answer for, was not checked: it is left out, never reported as
+broken.
 """
 
 import asyncio
@@ -17,6 +18,7 @@ SOURCE = "links"
 MAX_LINKS = 50
 PARALLEL = 4
 LINK_TIMEOUT_SECONDS = 10.0
+NOT_CHECKED = ("THROTTLED", "DNS_UNAVAILABLE")
 
 
 @dataclass(frozen=True)
@@ -41,7 +43,7 @@ class LinksResult:
     found: int
     """How many same-site links the homepage has (only the first MAX_LINKS are checked)."""
     skipped: int = 0
-    """Links not checked because too many requests to the website were waiting."""
+    """Links not checked because too many requests were waiting or DNS did not answer."""
 
     @property
     def broken(self) -> list[LinkCheck]:
@@ -63,7 +65,7 @@ async def collect(client: SafeHttpClient, links: list[str], *, skip: set[str] | 
             return LinkCheck(url=url, status=response.status, error=None)
 
     results = await asyncio.gather(*(check(url) for url in candidates))
-    checked = [result for result in results if result.error != "THROTTLED"]
+    checked = [result for result in results if result.error not in NOT_CHECKED]
     return LinksResult(checked=checked, found=len(links), skipped=len(results) - len(checked))
 
 

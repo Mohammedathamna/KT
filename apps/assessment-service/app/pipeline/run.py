@@ -55,6 +55,13 @@ _URL_FAILURE: dict[str, FailureCode] = {
     "URL_TOO_LONG": FailureCode.URL_INVALID,
     "DNS_NO_ADDRESS": FailureCode.DNS_NO_ADDRESS,
 }
+# Codes the visitor sees under another name.
+_FETCH_FAILURE: dict[str, FailureCode] = {
+    # Our own request limit, reported as a time-out so it can be tried again.
+    "THROTTLED": FailureCode.TIMEOUT,
+    # DNS did not answer: we could not reach the website, but it may well exist.
+    "DNS_UNAVAILABLE": FailureCode.UNREACHABLE,
+}
 
 
 class Quota(Protocol):
@@ -107,8 +114,7 @@ async def run_assessment(request: AssessmentRequest, deps: Dependencies) -> Asse
             except UrlRejected as error:
                 return failed(_URL_FAILURE.get(error.code, FailureCode.URL_BLOCKED))
             except FetchFailed as error:
-                # THROTTLED: our own request limit, reported as a time-out so it can be tried again.
-                return failed(FailureCode.TIMEOUT if error.code == "THROTTLED" else FailureCode(error.code))
+                return failed(_FETCH_FAILURE.get(error.code) or FailureCode(error.code))
             if homepage.skipped_body and homepage.status < 300:
                 return failed(FailureCode.NOT_HTML, homepage.url)
 

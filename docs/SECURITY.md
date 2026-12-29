@@ -45,6 +45,7 @@ All outgoing requests from the assessment service go through one module: `app/se
 
 ## 3.2 Address checks (at connection time)
 - The hostname is resolved by the service, and **every** returned address is checked.
+- "No such name" and "DNS gave no answer" are different results. A lookup without an answer is tried up to 3 times within 8 s. If it still fails, no request is sent, and the website is not reported as missing.
 - Blocked ranges include: private (10/8, 172.16/12, 192.168/16), loopback (127/8, ::1), link-local (169.254/16, fe80::/10, including cloud metadata 169.254.169.254), carrier-grade NAT (100.64/10), unique local IPv6 (fc00::/7), multicast, reserved, unspecified, and every IPv6 form that carries an IPv4 address (mapped, compatible, 6to4, Teredo, NAT64) is checked as that IPv4 address.
 - The connection is made to the **checked IP address** (with the original hostname for TLS and the Host header), so the DNS answer cannot change between the check and the connection (DNS rebinding).
 - IPv4 addresses are tried first. If an address cannot be connected to (connect timeout or no route), the next checked address is tried, within the same request time limit. A TLS error stops at once. The production scanner has no IPv6 route (decision 0016), and many networks have none, so a site whose DNS lists IPv6 first must still be reachable over IPv4.
@@ -73,7 +74,7 @@ A dedicated test suite covers: private IPs, IPv6 forms, decimal and octal IP not
 ## 3.7 Results back to the web app
 - The callback route (`/api/internal/assessments/[id]/result`) accepts a request only with a valid HMAC signature over the timestamp and the exact body, at most 5 minutes old; the body is read up to 1 MB (with or without Content-Length), then validated with Zod. It must also be reachable only from the private network (hosting setup, M7).
 - The visitor's status page is reached through a random token (18 bytes); only its SHA-256 hash is stored. The page is not indexed, sends no referrer, and shows no contact details or findings.
-- The web app checks a typed address with the same rules as 3.1 before saving it, and asks the service's `/v1/url-check` (DNS and address checks, no request to the website). The worker checks everything again before any request.
+- The web app checks a typed address with the same rules as 3.1 before saving it, and asks the service's `/v1/url-check` (DNS and address checks, no request to the website). When the service is unavailable or DNS gives no answer (503), the request is accepted. The worker checks everything again before any request.
 
 # 4. Abuse Prevention
 

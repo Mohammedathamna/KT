@@ -3,7 +3,7 @@
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel
 
 from app.api.jobs import AssessmentQueue
@@ -15,7 +15,7 @@ from app.api.schemas import (
     UrlCheckRequest,
     UrlCheckResponse,
 )
-from app.security.safe_http import system_resolver
+from app.security.safe_http import FetchFailed, system_resolver
 from app.security.service_auth import require_service_token
 from app.security.url_guard import UrlRejected, check_address, normalize_url
 
@@ -53,7 +53,11 @@ async def get_assessment(assessment_id: UUID, queue: Queue) -> StatusResponse:
     return await queue.status(assessment_id)
 
 
-@router.post("/url-check", response_model=UrlCheckResponse)
+@router.post(
+    "/url-check",
+    response_model=UrlCheckResponse,
+    responses={503: {"description": "DNS gave no answer: the address could not be checked now."}},
+)
 async def url_check(body: UrlCheckRequest) -> UrlCheckResponse:
     """Checks a URL and its DNS addresses without fetching anything (used by the form)."""
     try:
@@ -65,4 +69,7 @@ async def url_check(body: UrlCheckRequest) -> UrlCheckResponse:
             check_address(address)
     except UrlRejected as error:
         return UrlCheckResponse(ok=False, code=error.code)
+    except FetchFailed as error:
+        # Not the visitor's mistake. The web app accepts the form; the worker checks again.
+        raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, detail=error.code) from error
     return UrlCheckResponse(ok=True, normalized_url=target.url)
