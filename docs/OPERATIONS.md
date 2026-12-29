@@ -10,7 +10,7 @@ One Ubuntu 24.04 LTS server (at least 4 vCPU and 8 GB of memory) runs `infra/pro
 |---|---|---|---|
 | caddy | caddy | edge | ports 80 and 443 |
 | web | `keep-track/web` | edge, web, assessment | through Caddy |
-| web-worker | `keep-track/worker` | web | no |
+| web-worker | `keep-track/worker` | web, assessment | no |
 | postgres, redis | official | web | no |
 | assessment-api, assessment-worker | `keep-track/assessment` | assessment (internal), scan (filtered) | no |
 | redis-assessment, seaweedfs | official | assessment (internal) | no |
@@ -54,6 +54,8 @@ The founder opens and pays for each account and keeps its sign-in. Claude does n
    systemctl daemon-reload
    systemctl enable --now keep-track-backup.timer keep-track-egress.service
    ```
+   - `keep-track-egress.service` runs before Docker at every boot, and Docker requires it. If the filter cannot be applied, no container starts: check `systemctl status keep-track-egress docker`.
+   - The server must use public DNS resolvers. The filter blocks private ones, and then no website can be assessed.
 
 # 4. Domain and Email Records
 
@@ -77,14 +79,17 @@ sudo ./deploy.sh <full commit SHA>
 The script:
 1. pulls the images;
 2. runs the migrations as a one-off job, and stops if they fail (the running version keeps serving);
-3. starts the new version and waits for `/api/health/ready`;
-4. applies the egress filter again.
+3. applies the egress filter, and stops if it is not active;
+4. starts the new version and waits until every service is healthy;
+5. runs `check-egress.sh` from inside the scanner. If it fails, the scanner is stopped, the website keeps running and the deploy fails.
 
-The deployed commit is written to `/etc/keep-track/deployed-version`.
+Only then is the commit written to `/etc/keep-track/deployed-version`; the one before it is in `previous-version`.
+
+Before a deploy with a migration, run a backup first (section 7).
 
 **Rolling back:**
-- Run `deploy.sh` with the previous commit.
-- Migrations only move forward. A migration that removes or renames data needs its own plan, written in its pull request, before it is merged.
+- Run `deploy.sh` with the previous commit. A failed deploy prints the exact command. It does not roll back by itself.
+- Migrations only move forward, and the previous version must keep working with the new database. A migration that removes or renames data needs its own plan, written in its pull request, before it is merged.
 
 # 6. Rehearsal and Launch (decision 0016, item 9)
 
@@ -124,17 +129,25 @@ The deployed commit is written to `/etc/keep-track/deployed-version`.
 
 | What | Where | Alert |
 |---|---|---|
-| Application errors (all four containers) | Sentry projects | new issue, error spike |
+| Application errors and logged errors (all four containers) | Sentry projects | new issue, error spike |
+| Workers | container health: `docker compose ps` (web-worker: a healthy minute in the last 3 minutes; assessment-worker: its record in Redis) | none by itself; a stopped worker shows as `unhealthy` |
+| Queues | the web worker checks every minute | Sentry: "queue is stuck" when a job waits more than 10 minutes |
+| Report work | the web worker's sweep (decision 0018) | Sentry: "report work given up", "the report email may or may not have been sent" |
 | Site availability | Sentry uptime monitor on `https://<domain>/api/health/ready` | down for 2 checks |
 | Nightly backup | Sentry cron monitor (`BACKUP_CHECKIN_URL`) | failed or missed |
 | Disk space, memory | the provider's server graphs | disk above 80 % |
+
+**When a report needs attention** (marked in `/admin/reports`):
+- *Waiting:* the queue was unavailable. It is tried again every minute; nothing to do unless Redis stays down.
+- *The email may already have been sent:* look for it in Postmark's activity. If it went out, tell the visitor to use that link; it works. Otherwise press "Try again".
+- *Refused or no contact:* correct the contact on the lead, then press "Try again".
 
 Container logs are JSON, rotated at 10 MB × 5 files per container: `docker compose logs <service>`.
 
 # 9. Launch Checklist (SECURITY.md section 14)
 
 On the deployed server:
-- `sudo ./check-egress.sh`: public addresses open; internal, metadata and the server's own addresses blocked; the web app reachable on the private network.
+- Reboot the server once, then run `sudo ./check-egress.sh` (every deploy runs it too): public addresses open; internal, metadata and the server's own addresses blocked; the web app reachable on the private network.
 - Security headers: `curl -sI https://<domain>/en` shows HSTS, CSP with a nonce, X-Frame-Options, X-Content-Type-Options, Referrer-Policy, Permissions-Policy and no `Server` header.
 - `https://<domain>/api/internal/...` answers 404 from outside.
 - A restore test (section 7) has passed.

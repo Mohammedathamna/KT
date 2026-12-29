@@ -590,7 +590,7 @@
         },
         "limits": {
           "title": "Limits",
-          "body": "For one assessment the scanner reads at most 50 pages of the same website, makes at most 2 requests per second, reads at most 5 MB per page and stops after 2 minutes. A website is assessed from the public form at most once every 24 hours."
+          "body": "For one assessment the scanner reads at most 50 pages of the same website, makes at most 2 requests per second, reads at most 5 MB per page and stops after 2 minutes. The limit of 2 requests per second holds for all assessments of a website together. When a page address was fully assessed in the last 24 hours, the public form shows that result instead of reading the page again."
         },
         "identify": {
           "title": "How to recognize it",
@@ -1009,10 +1009,32 @@
         "suggestions": "Suggestions",
         "suggestionTitle": "Suggestion {number}: title"
       },
+      "retry": "Try again",
+      "needsAttention": "needs attention",
+      "work": {
+        "writing": {
+          "running": "The report is being written.",
+          "queued": "The report is queued for writing.",
+          "waiting": "The report is waiting: it could not be queued yet. This is tried again every minute.",
+          "stopped": "Writing stopped."
+        },
+        "sending": {
+          "running": "The report is being sent.",
+          "queued": "The report is queued for sending.",
+          "waiting": "Approved, but not queued for sending yet. This is tried again every minute.",
+          "stopped": "Approved, but sending stopped."
+        }
+      },
+      "sendProblems": {
+        "email_uncertain": "The email may already have been sent: the connection was lost before the mail server confirmed it. Check with the mail service first. Trying again sends a new link.",
+        "email_failed": "The mail server refused the email several times. Check the contact's address and the mail service, then try again.",
+        "no_contact": "Not sent: the lead has no primary contact. Add one, then try again."
+      },
       "result": {
         "saved": "Saved.",
         "queued": "The report will be written again in a moment. Reload the page to see it.",
         "sending": "Approved. The email is on its way; reload the page in a moment.",
+        "delayed": "Saved, but the queue is not available right now. It starts by itself when the queue is back.",
         "revoked": "The link no longer works.",
         "forbidden": "You do not have permission to review reports.",
         "invalid": "Please check the texts and try again.",

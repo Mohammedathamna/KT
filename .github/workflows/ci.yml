@@ -65,6 +65,8 @@ jobs:
       - name: Migrations match the schema
         working-directory: apps/web
         run: pnpm exec prisma migrate diff --from-config-datasource --to-schema prisma/schema.prisma --exit-code
+      - name: Integration tests (PostgreSQL and Redis)
+        run: pnpm --filter @keep-track/web test:integration
       - name: Build web app and worker
         run: pnpm --filter @keep-track/web build
       - name: Seed content for the end-to-end tests
@@ -91,6 +93,14 @@ jobs:
   assessment-service:
     name: Assessment service
     runs-on: ubuntu-latest
+    services:
+      # The shared host throttle's script (decision 0018).
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 3s --health-retries 10
     defaults:
       run:
         working-directory: apps/assessment-service
@@ -107,6 +117,8 @@ jobs:
         run: uv run mypy
       - name: Tests
         run: uv run pytest
+        env:
+          TEST_REDIS_URL: redis://localhost:6379/15
 
   contract:
     name: API contract is up to date
@@ -140,15 +152,25 @@ jobs:
         run: docker build -f infra/docker/web.Dockerfile --target web .
       - name: Worker image
         run: docker build -f infra/docker/web.Dockerfile --target worker .
+      - name: Migration image
+        run: docker build -f infra/docker/web.Dockerfile --target migrate .
       - name: Assessment service image
         run: docker build -f infra/docker/assessment-service.Dockerfile apps/assessment-service
+
+  # Real iptables and a real Docker inside a throw-away container (decision 0018).
+  egress:
+    name: Egress filter and deploy script
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: infra/production/tests/egress-test.sh
 
   # Production images (decision 0016, item 4): only for main, only after every check passed.
   # The server pulls them by commit with infra/production/deploy.sh.
   publish:
     name: Publish production images
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [web, assessment-service, contract, docker, secrets]
+    needs: [web, assessment-service, contract, docker, egress, secrets]
     runs-on: ubuntu-latest
     permissions:
       contents: read

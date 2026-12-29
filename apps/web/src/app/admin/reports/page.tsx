@@ -3,7 +3,7 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { Button, LocalTime, Select } from "@/components/ui";
 import { requireAdminPage } from "@/modules/identity";
-import { listReports, REPORTS_PAGE_SIZE, reportListQuerySchema } from "@/modules/reports";
+import { listReports, REPORTS_PAGE_SIZE, reportListQuerySchema, workState } from "@/modules/reports";
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations("admin.reports"))("title") };
@@ -27,6 +27,7 @@ export default async function ReportsPage({ searchParams }: PageProps) {
   const { items, total } = await listReports(actor, query);
   const pageCount = Math.max(1, Math.ceil(total / REPORTS_PAGE_SIZE));
   const t = await getTranslations("admin");
+  const now = new Date();
   const pageHref = (target: number) => `/admin/reports?${new URLSearchParams({ ...(query.status ? { status: query.status } : {}), page: String(target) })}`;
 
   return (
@@ -74,7 +75,10 @@ export default async function ReportsPage({ searchParams }: PageProps) {
                     </Link>
                   </td>
                   <td className="px-4 py-3">{t(`lead.languages.${item.locale}`)}</td>
-                  <td className="px-4 py-3">{t(`reportStatuses.${item.status}`)}</td>
+                  <td className="px-4 py-3">
+                    {t(`reportStatuses.${item.status}`)}
+                    {["waiting", "stopped"].includes(workState(item, now)) ? <span className="ms-2 font-semibold">({t("report.needsAttention")})</span> : null}
+                  </td>
                   <td className="px-4 py-3" dir="ltr">
                     {item.model === "template" ? t("report.template") : (item.model ?? "—")}
                   </td>

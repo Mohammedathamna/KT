@@ -28,6 +28,8 @@ export type AuditAction =
   | "report.regenerated"
   | "report.approved"
   | "report.sent"
+  | "report.send_failed"
+  | "report.retried"
   | "report.link_revoked"
   | "content.created"
   | "content.updated"

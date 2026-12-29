@@ -242,6 +242,7 @@ Lead (Qualified) → Proposal (Sent → Accepted) → Organization created for t
 - Staff can edit a report before it is sent; changes are recorded (feeds the "AI report correction rate" KPI).
 
 Implementation (M5, decision 0013):
+- Report work is durable (decision 0018): the request to write or send is saved on the `AIReport` row, and a queue job only wakes a worker. The worker takes a lease, so concurrent jobs do the work once. Every minute it queues work that has no job.
 - When a visitor requests the report (decision 0017), the assessments module queues a job on the BullMQ queue `reports` (`src/lib/report-jobs.ts`, so it does not import the reports module). The web worker writes the report with Claude (`AI_MODEL`, default `claude-opus-5-5`, structured output, server-side refusal fallback) or, without `ANTHROPIC_API_KEY`, with the built-in template writer.
 - Findings reach the model under short references (F1, F2...) that the web app maps back to finding IDs; evidence is reduced to numbers, booleans and short strings. A report failing the checks (schema, references, sizes, blocked phrases) is retried once with the problems named, then marked FAILED.
 - Every report waits as a DRAFT for the team (`/admin/reports`). Approve-and-send creates a new share link, emails it to the lead's primary contact in the report's language, and completes the assessment. The visitor reads it at `/[locale]/reports/[token]`; printing the page gives the PDF.
@@ -329,13 +330,13 @@ Two independent levels:
 
 Deployment requirements:
 - Web app, web worker, assessment API and assessment worker are deployed as separate containers.
-- The assessment service is reachable only from the web app's private network.
+- The assessment service is reachable only from the web app's private network (web app and web worker).
 - The assessment worker's outbound traffic goes through an egress filter that blocks private and internal address ranges (see SECURITY.md).
 - Database migrations run in the deploy step, as a one-off job before the new version starts; they are never run automatically by the app at startup.
 
 Since M7 (decision 0016):
 - Production is one VPS running `infra/production/compose.yml` behind Caddy, with images built and pushed by CI.
-- The egress filter is host firewall rules on the assessment service's `scan` network.
+- The egress filter is host firewall rules on the assessment service's networks, applied before Docker starts and checked in every deploy (decision 0018).
 - Backups are nightly encrypted restic snapshots to off-site object storage.
 - There is no permanent staging environment yet: the first deployment is a password-protected rehearsal.
 - The runbook is OPERATIONS.md.

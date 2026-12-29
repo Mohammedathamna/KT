@@ -107,7 +107,8 @@ async def run_assessment(request: AssessmentRequest, deps: Dependencies) -> Asse
             except UrlRejected as error:
                 return failed(_URL_FAILURE.get(error.code, FailureCode.URL_BLOCKED))
             except FetchFailed as error:
-                return failed(FailureCode(error.code))
+                # THROTTLED: our own request limit, reported as a time-out so it can be tried again.
+                return failed(FailureCode.TIMEOUT if error.code == "THROTTLED" else FailureCode(error.code))
             if homepage.skipped_body and homepage.status < 300:
                 return failed(FailureCode.NOT_HTML, homepage.url)
 
@@ -193,7 +194,7 @@ async def _assess(
             unavailable.add("links")
         else:
             findings.extend(links.findings(link_result))
-            if link_result.found > links.MAX_LINKS:
+            if link_result.found > links.MAX_LINKS or link_result.skipped:
                 notes.append("links_partial")
     if results.get("https_redirect") is False:
         findings.append(rule("technical.no_https_redirect").finding("security_headers"))

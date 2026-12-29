@@ -1,7 +1,8 @@
 """The links collector: a limited check of same-site links on the homepage (ARCHITECTURE.md 5.3).
 
 At most 50 links, depth 1 (links found on the homepage only), through the safe client and its
-limit of 2 requests per second per host. Bodies are not read.
+limit of 2 requests per second per host. Bodies are not read. A link whose turn did not come in
+time was not checked: it is left out, never reported as broken.
 """
 
 import asyncio
@@ -39,6 +40,8 @@ class LinksResult:
     checked: list[LinkCheck]
     found: int
     """How many same-site links the homepage has (only the first MAX_LINKS are checked)."""
+    skipped: int = 0
+    """Links not checked because too many requests to the website were waiting."""
 
     @property
     def broken(self) -> list[LinkCheck]:
@@ -59,8 +62,9 @@ async def collect(client: SafeHttpClient, links: list[str], *, skip: set[str] | 
                 return LinkCheck(url=url, status=None, error=error.code)
             return LinkCheck(url=url, status=response.status, error=None)
 
-    checked = await asyncio.gather(*(check(url) for url in candidates))
-    return LinksResult(checked=list(checked), found=len(links))
+    results = await asyncio.gather(*(check(url) for url in candidates))
+    checked = [result for result in results if result.error != "THROTTLED"]
+    return LinksResult(checked=checked, found=len(links), skipped=len(results) - len(checked))
 
 
 def findings(result: LinksResult) -> list[Finding]:

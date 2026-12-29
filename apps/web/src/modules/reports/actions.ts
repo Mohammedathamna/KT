@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { logger } from "@/lib/logger";
 import { currentRequestContext, ForbiddenError, requireAdminAction } from "@/modules/identity";
-import { approveAndSendReport, editReport, regenerateReport, revokeReportLinks } from "./admin";
+import { approveAndSendReport, editReport, regenerateReport, retryReport, revokeReportLinks } from "./admin";
 
 /** Server actions of the reports module (team review, decision 0013): thin wrappers around admin.ts. */
 
@@ -11,7 +11,7 @@ const log = logger.child({ component: "reports" });
 
 export type ReportActionState =
   | { status: "idle" }
-  | { status: "saved" | "queued" | "sending" | "revoked" | "forbidden" | "invalid" | "not-draft" | "error" }
+  | { status: "saved" | "queued" | "sending" | "delayed" | "revoked" | "forbidden" | "invalid" | "not-draft" | "error" }
   | { status: "blocked"; count: number };
 
 async function run(formData: FormData, action: (reportId: string, values: Record<string, FormDataEntryValue>) => Promise<ReportActionState>): Promise<ReportActionState> {
@@ -40,14 +40,24 @@ export async function editReportAction(_previous: ReportActionState, formData: F
 export async function regenerateReportAction(_previous: ReportActionState, formData: FormData): Promise<ReportActionState> {
   return run(formData, async (reportId) => {
     const actor = await requireAdminAction("reports.review");
-    return (await regenerateReport(actor, reportId)) ? { status: "queued" } : { status: "not-draft" };
+    const outcome = await regenerateReport(actor, reportId);
+    return { status: outcome === "refused" ? "not-draft" : outcome };
   });
 }
 
 export async function approveAndSendReportAction(_previous: ReportActionState, formData: FormData): Promise<ReportActionState> {
+  return run(formData, async (reportId, values) => {
+    const actor = await requireAdminAction("reports.review");
+    const outcome = await approveAndSendReport(actor, reportId, String(values.shownSentAt ?? ""), await currentRequestContext());
+    return { status: outcome === "refused" ? "not-draft" : outcome === "queued" ? "sending" : outcome };
+  });
+}
+
+export async function retryReportAction(_previous: ReportActionState, formData: FormData): Promise<ReportActionState> {
   return run(formData, async (reportId) => {
     const actor = await requireAdminAction("reports.review");
-    return (await approveAndSendReport(actor, reportId, await currentRequestContext())) ? { status: "sending" } : { status: "not-draft" };
+    const outcome = await retryReport(actor, reportId, await currentRequestContext());
+    return { status: outcome === "refused" ? "not-draft" : outcome };
   });
 }
 

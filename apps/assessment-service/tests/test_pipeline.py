@@ -11,7 +11,8 @@ import pytest
 
 from app.api.schemas import AssessmentRequest, Use
 from app.pipeline.run import Dependencies, run_assessment
-from app.security.safe_http import HostThrottle, SafeHttpClient
+from app.security.safe_http import SafeHttpClient
+from app.security.throttle import HostThrottle
 from tests.conftest import make_settings
 from tests.test_collectors import GOOD_PAGE, psi_response
 

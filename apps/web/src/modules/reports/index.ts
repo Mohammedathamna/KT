@@ -3,7 +3,7 @@
  * and the visitor's report page (DATABASE.md 4.4, decision 0013).
  */
 export { getReportForReview, listReports } from "./admin";
-export { REPORTS_PAGE_SIZE } from "./rules";
+export { REPORTS_PAGE_SIZE, type SendProblem, sendProblemOf, type WorkState, workState } from "./rules";
 export { type ReportListQuery, reportListQuerySchema } from "./schemas";
 export { getSharedReport, type SharedReport } from "./service";
 export { ReportView } from "./components/report-view";

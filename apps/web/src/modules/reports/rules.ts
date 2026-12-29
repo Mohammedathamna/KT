@@ -10,6 +10,47 @@ export const PROMPT_VERSION = "report-prompt-2026.1";
 export const LINK_VALID_DAYS = 30;
 export const REPORTS_PAGE_SIZE = 25;
 
+/** A worker keeps its lease alive while it works; without it, others may take over after this long. */
+export const LEASE_MS = 5 * 60 * 1000;
+/** Queued this long ago and still waiting: the job may be lost, so it is queued again (same job ID). */
+export const REQUEUE_AFTER_MS = 15 * 60 * 1000;
+/** After this many starts the work is given up and shown to the team. */
+export const MAX_WORK_ATTEMPTS = 8;
+/** How far back the sweep looks for requested reports that were never started. */
+export const UNWRITTEN_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+
+/** Why an approved report was not sent (stored in failureReason, translated in the admin). */
+export const sendProblems = ["email_uncertain", "email_failed", "no_contact"] as const;
+export type SendProblem = (typeof sendProblems)[number];
+
+export function sendProblemOf(reason: string | null): SendProblem | null {
+  return sendProblems.find((problem) => problem === reason) ?? null;
+}
+
+/** What the admin shows about a report's waiting work (decision 0018). */
+export type WorkState = "none" | "running" | "queued" | "waiting" | "stopped";
+
+export function workState(
+  report: { status: string; workRequestedAt: Date | null; workQueuedAt: Date | null; leaseUntil: Date | null },
+  now: Date,
+): WorkState {
+  if (report.status !== "GENERATING" && report.status !== "APPROVED") return "none";
+  if (!report.workRequestedAt) return "stopped";
+  if (report.leaseUntil && report.leaseUntil > now) return "running";
+  return report.workQueuedAt ? "queued" : "waiting";
+}
+
+/**
+ * Whether a failed sendMail() certainly did not deliver the message. Only then may it be sent
+ * again by itself: a connection lost after the message data may hide a delivered email.
+ */
+export function certainlyNotSent(error: unknown): boolean {
+  const { responseCode, command, code } = (error ?? {}) as { responseCode?: unknown; command?: unknown; code?: unknown };
+  if (typeof responseCode === "number" && responseCode >= 400) return true;
+  if (code === "EDNS" || code === "ECONNREFUSED" || code === "EAUTH" || code === "EENVELOPE") return true;
+  return typeof command === "string" && /^(CONN|EHLO|HELO|STARTTLS|AUTH|MAIL FROM|RCPT TO)/.test(command);
+}
+
 export type Locale = "en" | "ar";
 type Bilingual = { en?: string; ar?: string };
 

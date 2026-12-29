@@ -1,7 +1,7 @@
 import { Writable } from "node:stream";
 import pino from "pino";
 import { describe, expect, it } from "vitest";
-import { redactedPaths } from "./logger";
+import { createLogger, redactedPaths, reportableError, setErrorReporter } from "./logger";
 
 function captureLogger() {
   const lines: string[] = [];
@@ -33,5 +33,26 @@ describe("logger redaction", () => {
       expect(output).not.toContain(value);
     }
     expect(output).toContain("u1");
+  });
+});
+
+describe("errors sent to Sentry", () => {
+  it("carry the fixed message, class, code and stack, never the error's own text or fields", () => {
+    const cause = Object.assign(new TypeError("550 no such user owner@example.com"), { code: "EENVELOPE" });
+    const safe = reportableError([{ err: cause, email: "owner@example.com" }, "job failed"]);
+    expect(safe.message).toBe("job failed (EENVELOPE)");
+    expect(safe.name).toBe("TypeError");
+    expect(safe.stack).toMatch(/\n\s+at /);
+    expect(`${safe.stack}${JSON.stringify(safe)}`).not.toContain("owner@example.com");
+  });
+
+  it("are reported for errors only", () => {
+    const seen: string[] = [];
+    setErrorReporter((error) => seen.push(error.message));
+    const log = createLogger();
+    log.warn("a warning");
+    log.child({ component: "x" }).error({ id: 1 }, "an error");
+    setErrorReporter(undefined);
+    expect(seen).toEqual(["an error"]);
   });
 });

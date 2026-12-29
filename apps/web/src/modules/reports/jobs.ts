@@ -10,8 +10,10 @@ export async function processReportJob(job: Pick<Job, "name" | "data" | "id" | "
   const data = job.data as ReportJobData;
   if (job.name === reportJobs.generate) {
     const lastTry = job.attemptsMade + 1 >= (job.opts.attempts ?? 1);
-    return generateReport(data.assessmentId, { ...(data.actorId ? { actorId: data.actorId } : {}), lastTry });
+    return generateReport(data.assessmentId, { lastTry });
   }
   if (job.name === reportJobs.send) return sendReport(data.assessmentId);
   throw new Error(`Unknown report job: ${job.name}`);
 }
+
+export { sweepReports } from "./service";

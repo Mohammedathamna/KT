@@ -10,7 +10,8 @@ from collections.abc import Callable
 import httpx2
 import pytest
 
-from app.security.safe_http import FetchFailed, HostThrottle, SafeHttpClient
+from app.security.safe_http import FetchFailed, SafeHttpClient
+from app.security.throttle import HostThrottle
 from app.security.url_guard import UrlRejected
 
 PUBLIC = "93.184.215.14"
